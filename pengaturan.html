@@ -1,0 +1,573 @@
+<!DOCTYPE html><html lang="id"><head>
+<link rel="manifest" href="manifest.webmanifest"><style>body:not(.siap) main{visibility:hidden}</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan Aplikasi — Sistem Katalog &amp; Produksi</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#16845B',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#D9822B',
+        'on-warning': '#303030',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#123C35',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E8A70',
+        'light-on-primary-container': '#0E0E0E',
+        'light-secondary': '#2B6CB0',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DBEAFE',
+        'light-on-secondary-container': '#1E3A8A',
+        'light-tertiary': '#D6A84F',
+        'light-on-tertiary': '#172522',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#78350F',
+        'light-error': '#D94848',
+        'light-on-error': '#101010',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#F6F7F2',
+        'light-on-background': '#172522',
+        'light-surface': '#F6F7F2',
+        'light-surface-dim': '#DCE5DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4F0',
+        'light-surface-container': '#E3F3EC',
+        'light-surface-container-high': '#DCE5DF',
+        'light-surface-container-highest': '#CFDAD3',
+        'light-on-surface': '#172522',
+        'light-surface-variant': '#DCE5DF',
+        'light-on-surface-variant': '#5B6864',
+        'light-outline': '#64736E',
+        'light-outline-variant': '#DCE5DF',
+        'light-inverse-surface': '#172522',
+        'light-inverse-on-surface': '#EEF3F1',
+        'light-inverse-primary': '#4CC795',
+        'dark-primary': '#4CC795',
+        'dark-on-primary': '#0E1715',
+        'dark-primary-container': '#1E8A70',
+        'dark-on-primary-container': '#0E0E0E',
+        'dark-secondary': '#7DB4EA',
+        'dark-on-secondary': '#0E1715',
+        'dark-secondary-container': '#1E3A8A',
+        'dark-on-secondary-container': '#DBEAFE',
+        'dark-tertiary': '#D6A84F',
+        'dark-on-tertiary': '#0E1715',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FEF3C7',
+        'dark-error': '#FF8585',
+        'dark-on-error': '#0E1715',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0E1715',
+        'dark-on-background': '#EEF3F1',
+        'dark-surface': '#0E1715',
+        'dark-surface-dim': '#0E1715',
+        'dark-surface-bright': '#1E322C',
+        'dark-surface-container-lowest': '#162420',
+        'dark-surface-container-low': '#1A2B26',
+        'dark-surface-container': '#1E322C',
+        'dark-surface-container-high': '#263B35',
+        'dark-surface-container-highest': '#2E4740',
+        'dark-on-surface': '#EEF3F1',
+        'dark-surface-variant': '#263B35',
+        'dark-on-surface-variant': '#98AAA3',
+        'dark-outline': '#98AAA3',
+        'dark-outline-variant': '#263B35',
+        'dark-inverse-surface': '#EEF3F1',
+        'dark-inverse-on-surface': '#172522',
+        'dark-inverse-primary': '#123C35',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body">
+  <div class="min-h-[1024px] flex bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigasi Utama -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-light-surface-container-low dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-2 pt-1">
+          <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-primary dark:text-dark-primary">Katalog Braille</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sistem Produksi</span>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi Utama" class="flex flex-col gap-gutter-xs">
+          <a href="katalog.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">library_books</span>
+            <span data-design-text-token="label-lg">Daftar Katalog</span>
+          </a>
+          <a href="form.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_document</span>
+            <span data-design-text-token="label-lg">Form Produksi</span>
+          </a>
+          <a href="master.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">Master Data</span>
+          </a>
+          <a href="laporan.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg">Laporan</span>
+          </a>
+          <a href="user.html" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="label-lg">Manajemen User</span>
+          </a>
+          <a href="pengaturan.html" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Pengaturan</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="px-3 py-3 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant border-l-4 border-l-light-primary-container flex flex-col gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Aplikasi Web (PWA)</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pasang di perangkat untuk akses cepat &amp; mode offline</span>
+        </div>
+        <button type="button" id="btnInstallPwa" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">install_desktop</span>
+          <span data-design-text-token="label-md">Pasang Aplikasi</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pengaturan Aplikasi</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Konfigurasi identitas unit, tema tampilan, koneksi server, dan instalasi PWA</p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="serverStatusBtn" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-md transition-colors duration-state-change">
+            <span id="serverDot" class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span id="serverLabel" data-design-text-token="label-md">Terhubung</span>
+          </button>
+
+          <div class="relative">
+            <button type="button" id="notifBtn" aria-label="Notifikasi" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-tertiary hover:bg-light-surface-container">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+              <span id="notifBadge" data-design-text-token="label-sm" class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-light-error text-light-on-error font-mono text-label-sm flex items-center justify-center tabular-nums">2</span>
+            </button>
+            <div id="notifMenu" hidden class="absolute right-0 mt-2 w-80 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-sm z-30 flex flex-col">
+              <div class="px-4 py-3 border-b border-light-outline-variant flex items-center justify-between">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Notifikasi</span>
+                <button type="button" id="markAllReadBtn" class="font-label text-label-sm text-light-primary hover:underline"><span data-design-text-token="label-sm">Tandai semua baca</span></button>
+              </div>
+              <div class="divide-y divide-light-outline-variant flex flex-col">
+                <div class="notif-item p-3 bg-light-surface-container-low hover:bg-light-secondary-container cursor-pointer flex items-start justify-between gap-2" data-unread="true" data-href="form.html">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Koreksi Buku: Matematika SMA XI</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Siap diperiksa di Form Produksi</span>
+                  </div>
+                  <button type="button" class="mark-read-btn shrink-0 font-label text-label-sm text-light-primary hover:underline">Tandai baca</button>
+                </div>
+                <div class="notif-item p-3 bg-light-surface-container-low hover:bg-light-secondary-container cursor-pointer flex items-start justify-between gap-2" data-unread="true" data-href="user.html">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Akun Baru Menunggu ACC</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Siti Aminah menunggu persetujuan</span>
+                  </div>
+                  <button type="button" class="mark-read-btn shrink-0 font-label text-label-sm text-light-primary hover:underline">Tandai baca</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative">
+            <button type="button" id="profileBtn" aria-expanded="false" class="inline-flex items-center gap-gutter-sm pl-1.5 pr-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:bg-light-surface-container transition-all duration-state-change">
+              <span id="profileAvatarCircle" class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center overflow-hidden shrink-0">
+                <span id="profileAvatarIcon" class="material-symbols-outlined text-[16px]" aria-hidden="true">person</span>
+                <img id="profileAvatarImg" hidden alt="Avatar Petugas Katalog" class="w-full h-full object-cover">
+              </span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Petugas Katalog</span>
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="profileMenu" hidden class="absolute right-0 mt-2 w-64 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-sm z-30 py-1 flex flex-col">
+              <button type="button" id="btnEditProfile" class="w-full text-left px-4 py-2 font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">badge</span>
+                <span data-design-text-token="body-md">Profil Saya</span>
+              </button>
+              <label class="w-full text-left px-4 py-2 font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low flex items-center gap-2 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">add_a_photo</span>
+                <span data-design-text-token="body-md">Unggah Avatar</span>
+                <input type="file" id="avatarUploadInput" accept="image/*" hidden>
+              </label>
+              <button type="button" id="btnEditPassword" class="w-full text-left px-4 py-2 font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">key</span>
+                <span data-design-text-token="body-md">Kata Sandi</span>
+              </button>
+              <div class="border-t border-light-outline-variant my-1"></div>
+              <div class="px-4 py-1.5 flex flex-col gap-1.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Tema Tampilan</span>
+                <div class="grid grid-cols-3 gap-1">
+                  <button type="button" data-theme="light" class="theme-btn px-2 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm">Pagi</button>
+                  <button type="button" data-theme="dark" class="theme-btn px-2 py-1 rounded bg-light-surface-container-low text-light-on-surface font-label text-label-sm">Malam</button>
+                  <button type="button" data-theme="system" class="theme-btn px-2 py-1 rounded bg-light-surface-container-low text-light-on-surface font-label text-label-sm">Sistem</button>
+                </div>
+              </div>
+              <div class="border-t border-light-outline-variant my-1"></div>
+              <button type="button" data-modal-title="Help Desk WhatsApp" data-modal-body="Hubungi tim dukungan Katalog Buku Braille melalui WhatsApp resmi di +62 811-2233-4455." class="profile-action w-full text-left px-4 py-2 font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">support_agent</span>
+                <span data-design-text-token="body-md">Help Desk</span>
+              </button>
+              <button type="button" id="btnStartTour" class="w-full text-left px-4 py-2 font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">explore</span>
+                <span data-design-text-token="body-md">Tur Aplikasi</span>
+              </button>
+              <div class="border-t border-light-outline-variant my-1"></div>
+              <a href="index.html" class="w-full text-left px-4 py-2 font-body text-body-md text-light-error hover:bg-light-error-container flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                <span data-design-text-token="body-md">Keluar</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Pengaturan Umum -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="border-b border-light-outline-variant pb-2">
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-primary">Identitas Unit &amp; Server</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nama Unit Percetakan</span>
+              <input type="text" value="Unit Percetakan Buku Braille Pusat" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Endpoint Sinkronisasi Server</span>
+              <input type="url" value="https://api.katalog-braille.internal/v2" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface">
+            </label>
+          </div>
+        </section>
+
+        <!-- Pengaturan Tema & Tampilan -->
+        
+
+        <!-- Pengaturan Notifikasi & PWA -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="border-b border-light-outline-variant pb-2">
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-primary">Notifikasi &amp; Aplikasi Web (PWA)</h2>
+          </div>
+          <div class="flex flex-col gap-gutter-md">
+            <label class="flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Notifikasi Koreksi &amp; ACC User</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Tampilkan lencana angka pada ikon lonceng di bilah atas</span>
+              </div>
+              <input type="checkbox" checked class="rounded text-light-primary">
+            </label>
+            <div class="flex items-center justify-between gap-gutter-md pt-2 border-t border-light-outline-variant">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Instalasi Aplikasi Web (PWA)</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Simpan aplikasi ke desktop untuk akses instan dan cache offline</span>
+              </div>
+              <button type="button" id="btnInstallPwaMain" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">Pasang PWA</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Normalisasi Teks & Data Spreadsheet -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="border-b border-light-outline-variant pb-2 flex items-center justify-between gap-2">
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-primary">Normalisasi Teks &amp; Data Spreadsheet</h2>
+            <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Auto-UPPERCASE Aktif</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Setiap input teks di Form Produksi, Cari Buku, Master Data, dan Nama Lengkap otomatis dikonversi ke HURUF KAPITAL (UPPERCASE), kecuali Email, Username, dan Kata Sandi.</p>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-2 border-t border-light-outline-variant">
+            <div class="flex flex-col">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Konversi Data Impor Spreadsheet ke UPPERCASE</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Ubah seluruh data teks yang diimpor langsung dari spreadsheet menjadi huruf kapital (mengabaikan Email, Username, dan Kata Sandi)</span>
+            </div>
+            <button type="button" id="btnConvertAllUppercase" class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded bg-light-tertiary text-light-on-tertiary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">text_fields</span>
+              <span data-design-text-token="label-md">Konversi Semua ke UPPERCASE</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="flex justify-end">
+          <button type="button" id="btnSaveSettings" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">Simpan Pengaturan</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Popup Modal Auto-Close 5s (Klik luar & tombol X menutup) -->
+  <div id="appModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed inset-0 z-50 bg-light-inverse-surface/60 backdrop-blur-sm flex items-center justify-center p-gutter-md">
+    <div id="modalDialog" class="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest max-w-md w-full overflow-hidden shadow-lg">
+      <div class="h-1.5 bg-gradient-to-r from-light-primary via-light-primary-container to-light-tertiary"></div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">info</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Notifikasi Sistem</span>
+              <h3 id="modalTitle" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Informasi Sistem</h3>
+            </div>
+          </div>
+          <button type="button" id="modalCloseBtn" aria-label="Tutup popup" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant px-4 py-3">
+          <p id="modalBody" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pesan sistem.</p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <span id="modalCountdown" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Menutup otomatis dalam 5 detik</span>
+          <button type="button" id="modalOkBtn" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tur Aplikasi Langkah demi Langkah -->
+  <div id="tourModal" hidden role="dialog" aria-modal="true" aria-labelledby="tourTitle" class="fixed inset-0 z-50 bg-light-inverse-surface/60 backdrop-blur-sm flex items-center justify-center p-gutter-md">
+    <div class="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest max-w-md w-full overflow-hidden shadow-lg">
+      <div class="h-1.5 bg-gradient-to-r from-light-primary via-light-primary-container to-light-tertiary"></div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">explore</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span id="tourStepBadge" data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary tabular-nums">Langkah 1 dari 5</span>
+              <h3 id="tourTitle" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Daftar Katalog &amp; Grafik</h3>
+            </div>
+          </div>
+          <button type="button" id="tourCloseBtn" aria-label="Tutup tur aplikasi" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant p-gutter-md flex items-start gap-gutter-sm">
+          <span id="tourStepIcon" class="material-symbols-outlined text-[24px] text-light-primary dark:text-dark-primary shrink-0" aria-hidden="true">library_books</span>
+          <p id="tourBody" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pantau jumlah judul per bulan, perbandingan Halaman Awas dan Braille per tahun, serta rekap produksi pengetik di Daftar Katalog.</p>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant gap-2">
+          <button type="button" id="tourPrevBtn" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">Sebelumnya</button>
+          <button type="button" id="tourNextBtn" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Profil Saya -->
+  <div id="profileEditModal" hidden role="dialog" aria-modal="true" aria-labelledby="profileEditTitle" class="fixed inset-0 z-50 bg-light-inverse-surface/60 backdrop-blur-sm flex items-center justify-center p-gutter-md">
+    <div class="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest max-w-md w-full overflow-hidden shadow-lg">
+      <div class="h-1.5 bg-gradient-to-r from-light-primary via-light-primary-container to-light-tertiary"></div>
+      <form id="profileEditForm" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Akun Pengguna</span>
+              <h3 id="profileEditTitle" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Profil Saya</h3>
+            </div>
+          </div>
+          <button type="button" id="peCloseBtn" aria-label="Tutup modal profil" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Nama Lengkap</span>
+            <input type="text" id="pe_name" required value="Petugas Katalog" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Email</span>
+            <input type="email" id="pe_email" required value="petugas@katalogbraille.id" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Unit Percetakan</span>
+            <input type="text" id="pe_unit" required value="Percetakan Braille Pusat" class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low px-3 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+          </label>
+          <div class="flex items-center justify-between rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant px-3 py-2">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Role Akses</span>
+            <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Admin Produksi</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <button type="button" id="peCancelBtn" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">Batal</button>
+          <button type="submit" id="peSaveBtn" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">Simpan Profil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Ubah Kata Sandi -->
+  <div id="passwordEditModal" hidden role="dialog" aria-modal="true" aria-labelledby="passwordEditTitle" class="fixed inset-0 z-50 bg-light-inverse-surface/60 backdrop-blur-sm flex items-center justify-center p-gutter-md">
+    <div class="rounded-xl border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest max-w-md w-full overflow-hidden shadow-lg">
+      <div class="h-1.5 bg-gradient-to-r from-light-primary via-light-primary-container to-light-tertiary"></div>
+      <form id="passwordEditForm" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">key</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Keamanan Akun</span>
+              <h3 id="passwordEditTitle" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface">Ubah Kata Sandi</h3>
+            </div>
+          </div>
+          <button type="button" id="pwCloseBtn" aria-label="Tutup modal kata sandi" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Kata Sandi Saat Ini</span>
+            <div class="relative flex items-center">
+              <input type="password" id="pw_current" required placeholder="Masukkan kata sandi saat ini" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low pl-3 pr-10 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              <button type="button" data-target="pw_current" aria-label="Lihat kata sandi saat ini" class="pw-toggle-btn absolute right-2 text-light-on-surface-variant hover:text-light-on-surface inline-flex items-center justify-center w-7 h-7">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Kata Sandi Baru</span>
+            <div class="relative flex items-center">
+              <input type="password" id="pw_new" required placeholder="Minimal 6 karakter" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low pl-3 pr-10 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              <button type="button" data-target="pw_new" aria-label="Lihat kata sandi baru" class="pw-toggle-btn absolute right-2 text-light-on-surface-variant hover:text-light-on-surface inline-flex items-center justify-center w-7 h-7">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant/60 dark:border-dark-outline-variant p-3 grid grid-cols-2 gap-1.5">
+            <div id="pwReqLen" class="flex items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Min. 6 karakter</span>
+            </div>
+            <div id="pwReqCase" class="flex items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Huruf besar &amp; kecil</span>
+            </div>
+            <div id="pwReqNum" class="flex items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Mengandung angka</span>
+            </div>
+            <div id="pwReqSym" class="flex items-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Mengandung tanda</span>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Ulangi Kata Sandi Baru</span>
+            <div class="relative flex items-center">
+              <input type="password" id="pw_confirm" required placeholder="Ketik ulang kata sandi baru" class="w-full rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low pl-3 pr-10 py-2 font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              <button type="button" data-target="pw_confirm" aria-label="Lihat konfirmasi kata sandi" class="pw-toggle-btn absolute right-2 text-light-on-surface-variant hover:text-light-on-surface inline-flex items-center justify-center w-7 h-7">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span id="pwMatchHint" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Konfirmasi kata sandi belum cocok.</span>
+          </label>
+        </div>
+
+        <p id="pwErrorMsg" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Pastikan semua syarat kata sandi terpenuhi dan konfirmasi cocok.</p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <button type="button" id="pwCancelBtn" class="px-3 py-2 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">Batal</button>
+          <button type="submit" id="pwSaveBtn" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">Simpan Kata Sandi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  
+
+
+<script src="config.js"></script><script src="app.js" data-page="pengaturan"></script></body></html>
