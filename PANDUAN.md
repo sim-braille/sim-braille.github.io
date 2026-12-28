@@ -1,4 +1,4 @@
-# Cara unggah
+v5# Cara unggah
 1. Spreadsheet baru > Ekstensi > Apps Script. Tempel `backend/Code.gs`, jalankan `setup` sekali, catat kata sandi admin di Log.
 2. Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone). Salin URL `/exec`.
 3. Tempel URL itu ke `config.js`.
