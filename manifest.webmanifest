@@ -1,2 +1,2 @@
-{ "name": "Katalog Buku Braille", "short_name": "Braille", "lang": "id", "start_url": "./", "display": "standalone", "background_color": "#F3F9FF", "theme_color": "#38BDF8",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+{"name":"Produksi Buku Braille","short_name":"Braille","lang":"id","start_url":"index.html","scope":"./","display":"standalone","background_color":"#F6F7F8","theme_color":"#00236F",
+"icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
