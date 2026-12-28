@@ -1,5 +1,5 @@
-const CACHE = 'braille-v6';
-const FILES = ['./','index.html','katalog.html','form.html','master.html','laporan.html','user.html','pengaturan.html','config.js','app.js','manifest.webmanifest','icon.svg'];
+const CACHE = 'braille-v7';
+const FILES = ['./','index.html','manifest.webmanifest','icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !(new URL(e.request.url).origin === location.origin || e.request.url.includes('fonts.g'))) return;
