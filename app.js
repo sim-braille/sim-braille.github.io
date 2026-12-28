@@ -28,90 +28,144 @@ const onSubmit = (sel, f) => $(sel).addEventListener('submit', e => { e.preventD
 const onClick = (sel, f) => $(sel).addEventListener('click', e => { const b = e.target.closest('button'); if (b) run(() => f(b)); });
 const sum = (rows, key, val) => rows.reduce((o, r) => (o[r[key] || '-'] = (o[r[key] || '-'] || 0) + val(r), o), {});
 
+const icon = n => `<i class="material-symbols-outlined" aria-hidden="true">${n}</i>`;
+const badge = s => `<span class="badge ${{Selesai:'b-ok',Aktif:'b-ok','Proses Ketik':'b-warn',Menunggu:'b-warn',Koreksi:'b-sec'}[s] || ''}">${esc(s)}</span>`;
+const stat = (l, v) => `<div class="card"><small>${l}</small><div class="angka">${num(v)}</div></div>`;
+const mono = s => `<span class="mono">${esc(s)}</span>`;
 const pages = {
   async masuk() {
-    isi.innerHTML = `<h1>Masuk</h1><form id="in" class="grid">${input('email','Email','','email','required')}${input('password','Kata sandi','','password','required')}<button class="utama">Masuk</button></form>
-    <h2>Daftar akun baru</h2><form id="reg" class="grid">${input('nama','Nama lengkap','','text','required')}${input('email','Email','','email','required')}${input('password','Kata sandi (min. 8 karakter)','','password','required minlength="8"')}${select('role','Peran',ROLES.slice(1))}<button>Ajukan akun</button></form>`;
-    onSubmit('#in', async d => { sesi = await api('login', d); localStorage.setItem('sesi', JSON.stringify(sesi)); location.hash = '#katalog'; });
-    onSubmit('#reg', async (d, f) => { await api('register', d); f.reset(); say('Pendaftaran terkirim. Tunggu persetujuan Administrator.'); });
+    let daftar = false;
+    const draw = () => {
+      isi.innerHTML = `<div class="masuk"><div class="merek">${icon('menu_book')}<div><h1>Katalog Buku Braille</h1><small>Sistem Manajemen Katalog, Produksi & Master Data</small></div></div>
+      <div class="card"><div class="baris" id="tab"><button aria-pressed="${!daftar}">Masuk</button><button aria-pressed="${daftar}" data-d="1">Daftar Akun</button></div><br><form id="f">
+      ${daftar ? input('nama','Nama Lengkap','','text','required') : ''}${input('email','Email','','email','required')}${input('password','Kata Sandi','','password', daftar ? 'required minlength="8"' : 'required')}${daftar ? select('role','Pengajuan Role',ROLES.slice(1)) : ''}
+      <button class="pri">${daftar ? 'Ajukan Pendaftaran Akun' : 'Masuk ke Sistem'}</button></form></div></div>`;
+      onClick('#tab', b => { daftar = !!b.dataset.d; say(''); draw(); });
+      onSubmit('#f', async d => {
+        if (daftar) { await api('register', d); daftar = false; draw(); say('Pendaftaran terkirim. Tunggu persetujuan Administrator.'); }
+        else { sesi = await api('login', d); localStorage.setItem('sesi', JSON.stringify(sesi)); location.hash = '#katalog'; }
+      });
+    };
+    draw();
   },
   async katalog(ok) {
-    const all = await api('list'); if (!ok()) return;
-    let tahap = '';
-    isi.innerHTML = `<h1>Katalog buku</h1><div id="rail" class="rail"></div><div class="baris"><input id="q" type="search" aria-label="Cari buku" placeholder="Cari judul, nomor, pengarang">${sesi.role !== 'Viewer' ? '<a class="btn utama" href="#form">Tambah buku</a>' : ''}</div><div id="list"></div><div id="rekap"></div>`;
+    const [all, master] = await Promise.all([api('list'), api('master')]); if (!ok()) return;
+    const count = (...s) => all.filter(r => s.includes(r.status)).length;
+    const names = g => [['', g === 'kategori' ? 'Semua Kategori' : 'Semua Status'], ...master.filter(m => m.grup === g).map(m => [m.nama, m.nama])];
+    const now = String(new Date().getFullYear()), month = Array(12).fill(0), years = {}, typist = {};
+    all.forEach(r => {
+      const p = typist[r.pengetik || '-'] ||= [0, 0]; p[0]++; p[1] += +r.halbrl || 0;
+      if (!r.tgljadi) return;
+      const y = years[r.tgljadi.slice(0,4)] ||= [0, 0]; y[0] += +r.halawas || 0; y[1] += +r.halbrl || 0;
+      if (r.tgljadi.startsWith(now)) month[+r.tgljadi.slice(5,7) - 1]++;
+    });
+    const top = Math.max(1, ...month), most = Math.max(1, ...Object.values(years).flat());
+    isi.innerHTML = `<div class="grid">${stat('Total Judul Terdaftar', all.length)}${stat('Selesai Cetak Braille', count('Selesai'))}${stat('Proses Ketik & Koreksi', count('Proses Ketik','Koreksi'))}</div>
+    <div class="card baris">${input('q','Cari Buku','','search','placeholder="Judul, nomor, atau pengarang"')}${select('kat','Kategori',names('kategori'))}${select('st','Status',names('status'))}${sesi.role !== 'Viewer' ? '<a class="btn pri kanan" href="#form">Tambah Buku Baru</a>' : ''}</div>
+    <div id="list"></div><div class="baris" id="hal"></div>
+    <div class="grid"><div class="card"><h2>Judul Selesai per Bulan (${now})</h2><div class="batang">${month.map((n, i) => `<div>${n}<i style="height:${n / top * 75}%"></i>${'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')[i]}</div>`).join('')}</div></div>
+    <div class="card"><h2>Halaman Awas & Braille per Tahun</h2>${Object.keys(years).sort().map(y => `<p>${esc(y)} <span class="mono">Awas ${num(years[y][0])}, Braille ${num(years[y][1])}</span><span class="garis awas" style="width:${years[y][0] / most * 100}%"></span><span class="garis" style="width:${years[y][1] / most * 100}%"></span></p>`).join('') || '<p>Belum ada tanggal jadi.</p>'}</div></div>
+    <h2>Total Produksi Pengetik</h2>${table(['Nama Pengetik','Jumlah Judul','Total Halaman Braille'], Object.entries(typist).map(([n, v]) => [esc(n), v[0], num(v[1])]))}`;
+    let page = 0;
     const draw = () => {
-      $('#rail').innerHTML = STAGES.map(s => `<button data-s="${s}" aria-pressed="${s === tahap}"><b>${all.filter(r => r.status === s).length}</b>${s}</button>`).join('');
-      const q = $('#q').value.toLowerCase();
-      const rows = all.filter(r => (!tahap || r.status === tahap) && `${r.judul} ${r.nomor} ${r.pengarang}`.toLowerCase().includes(q)).reverse();
-      $('#list').innerHTML = table(['Nomor','Judul','Kategori','Hal. awas / Braille','Status'], rows.map(r => [esc(r.nomor), `<a class="btn" href="#form/${esc(r.id)}">${esc(r.judul)}</a><br>${esc(r.pengarang)}`, esc(r.kategori), `${num(r.halawas)} / ${num(r.halbrl)}`, esc(r.status)]));
+      const q = $('[name=q]').value.toLowerCase(), k = $('[name=kat]').value, s = $('[name=st]').value;
+      const rows = all.filter(r => (!k || r.kategori === k) && (!s || r.status === s) && `${r.judul} ${r.nomor} ${r.pengarang}`.toLowerCase().includes(q)).reverse();
+      const last = Math.max(0, Math.ceil(rows.length / 10) - 1); page = Math.min(page, last);
+      $('#list').innerHTML = table(['No. Katalog','Judul & Pengarang','Dewey','Kategori','Hal. Awas / Braille','Status','Aksi'], rows.slice(page * 10, page * 10 + 10).map(r => [mono(r.nomor), `${esc(r.judul)}<small>${esc(r.pengarang)}</small>`, mono(r.dewey), esc(r.kategori), mono(`${num(r.halawas)} / ${num(r.halbrl)}`), badge(r.status), `<a class="btn" href="#form/${esc(r.id)}" aria-label="Buka ${esc(r.judul)}">${icon('edit')}</a>`]));
+      $('#hal').innerHTML = `<small>${rows.length} buku, halaman ${page + 1} dari ${last + 1}</small><button class="kanan" data-n="-1" ${page ? '' : 'disabled'}>Sebelumnya</button><button data-n="1" ${page < last ? '' : 'disabled'}>Berikutnya</button>`;
     };
-    onClick('#rail', b => { tahap = tahap === b.dataset.s ? '' : b.dataset.s; draw(); });
-    $('#q').addEventListener('input', draw); draw();
-    const jadi = all.filter(r => r.tgljadi).map(r => ({...r, bulan:r.tgljadi.slice(0,7), tahun:r.tgljadi.slice(0,4)}));
-    const bar = (title, o) => { const max = Math.max(1, ...Object.values(o)); return `<h2>${title}</h2>` + table(['Periode','Jumlah',''], Object.keys(o).sort().map(k => [esc(k), num(o[k]), `<meter max="${max}" value="${o[k]}"></meter>`])); };
-    const awas = sum(jadi,'tahun',r => +r.halawas || 0), brl = sum(jadi,'tahun',r => +r.halbrl || 0), judul = sum(all,'pengetik',() => 1), hal = sum(all,'pengetik',r => +r.halbrl || 0);
-    $('#rekap').innerHTML = bar('Judul selesai per bulan', sum(jadi.filter(r => r.status === 'Selesai'),'bulan',() => 1)) +
-      '<h2>Halaman per tahun</h2>' + table(['Tahun','Awas','Braille'], Object.keys(awas).sort().map(t => [esc(t), num(awas[t]), num(brl[t])])) +
-      '<h2>Produksi pengetik</h2>' + table(['Pengetik','Judul','Halaman Braille'], Object.keys(judul).map(p => [esc(p), judul[p], num(hal[p])]));
+    ['q','kat','st'].forEach(n => $(`[name=${n}]`).addEventListener('input', () => { page = 0; draw(); }));
+    onClick('#hal', b => { page += +b.dataset.n; draw(); }); draw();
   },
   async form(ok, id) {
     const [master, all] = await Promise.all([api('master'), api('list')]); if (!ok()) return;
-    const i = all.findIndex(r => r.id === id), r = all[i] || {};
+    const i = all.findIndex(r => r.id === id), r = all[i] || {}, edit = sesi.role !== 'Viewer';
     const pick = (k, label, grup) => { const l = master.filter(m => m.grup === grup && m.status === 'Aktif').map(m => grup === 'dewey' ? [m.kode, `${m.kode} ${m.nama}`] : [m.nama, m.nama]); if (r[k] && !l.some(x => x[0] === r[k])) l.push([r[k], r[k]]); return select(k, label, l, r[k]); };
     const t = (k, label, type, extra) => input(k, label, r[k], type, extra);
-    const edit = sesi.role !== 'Viewer';
-    isi.innerHTML = `<h1>${r.id ? 'Ubah buku ' + esc(r.nomor) : 'Buku baru'}</h1><form id="f"><fieldset ${edit ? '' : 'disabled'} class="grid">
-    <input type="hidden" name="id" value="${esc(r.id)}">${t('nomor','Nomor katalog (kosongkan agar otomatis)')}${t('judul','Judul','text','required')}${t('subjudul','Subjudul')}${t('pengarang','Pengarang')}${t('penerbit','Penerbit')}${t('cetakan','Cetakan')}${t('thnterbit','Tahun terbit','number')}${pick('dewey','Dewey','dewey')}${pick('kategori','Kategori','kategori')}${pick('jenis','Jenis','jenis')}${pick('status','Status','status')}${t('halawas','Halaman awas','number','min="0"')}${t('halbrl','Halaman Braille','number','min="0"')}${t('pengetik','Pengetik')}${t('penyalin','Penyalin / korektor')}${pick('formathal','Format halaman','format_hal')}${pick('jenistulisan','Jenis tulisan','jenis_tulisan')}${pick('formatcetakan','Format cetakan','format_cetakan')}${t('tgljadi','Tanggal jadi','date')}${t('kebi','Nama atau tautan berkas KEBI')}<label>Keterangan<textarea name="keterangan">${esc(r.keterangan)}</textarea></label></fieldset>
-    <div class="baris">${edit ? '<button class="utama">Simpan buku</button>' : ''}<a class="btn" href="#katalog">Kembali</a>${all[i-1] ? `<a class="btn" href="#form/${esc(all[i-1].id)}">Sebelumnya</a>` : ''}${i >= 0 && all[i+1] ? `<a class="btn" href="#form/${esc(all[i+1].id)}">Berikutnya</a>` : ''}</div></form>
-    ${r.id && sesi.role === 'Administrator' ? '<div class="baris" id="hapus"><button class="bahaya">Hapus buku ini</button></div>' : ''}`;
-    onSubmit('#f', async d => { const s = await api('save', d); if (r.id) await render(); else location.hash = '#form/' + s.id; say('Buku disimpan.'); });
+    const wide = h => h.replace('<label>', '<label class="penuh">');
+    const nav = (n, l) => all[n] && n !== i ? `<a class="btn" href="#form/${esc(all[n].id)}">${l}</a>` : `<button type="button" disabled>${l}</button>`;
+    isi.innerHTML = `<div class="card baris"><span class="badge mono">${r.id ? 'Rekam #' + esc(r.id) : 'Rekam Baru'}</span><a class="btn" href="#katalog">Cari di Katalog</a>${edit ? '<a class="btn kanan" href="#form">Tambah</a><button type="reset" form="f">Batal</button>' : ''}${r.id && sesi.role === 'Administrator' ? '<span id="hapus"><button class="hapus">Hapus</button></span>' : ''}${edit ? '<button class="pri" form="f">Simpan Data</button>' : ''}</div>
+    <form id="f" class="card"><input type="hidden" name="id" value="${esc(r.id)}"><fieldset ${edit ? '' : 'disabled'}><div class="grid">
+    <div class="dua"><h2>Identitas & Bibliografi Buku</h2>${wide(t('nomor','Nomor Katalog (kosongkan agar otomatis)'))}${pick('dewey','Dewey','dewey')}${pick('kategori','Kategori','kategori')}${wide(t('judul','Judul Buku','text','required'))}${wide(t('subjudul','Sub Judul'))}${t('pengarang','Pengarang')}${t('penerbit','Penerbit')}${t('cetakan','Cetakan')}${t('thnterbit','Tahun Terbit','number')}</div>
+    <div class="dua"><h2>Spesifikasi Produksi Braille</h2>${t('halawas','Halaman Awas','number','min="0"')}${t('halbrl','Halaman Braille','number','min="0"')}${pick('jenis','Jenis','jenis')}${pick('status','Status','status')}${t('pengetik','Pengetik')}${pick('formathal','Format Hal.','format_hal')}${t('penyalin','Penyalin / Korektor')}${t('tgljadi','Tanggal Jadi','date')}${pick('jenistulisan','Jenis Tulisan','jenis_tulisan')}${pick('formatcetakan','Format Cetakan','format_cetakan')}${wide(t('kebi','Upload KEBI (nama atau tautan berkas)'))}<label class="penuh">Keterangan<textarea name="keterangan" rows="2">${esc(r.keterangan)}</textarea></label></div></div></fieldset></form>
+    <div class="card baris">${nav(0,'Awal')}${nav(i - 1,'Sebelum')}${nav(i < 0 ? -1 : i + 1,'Sesudah')}${nav(all.length - 1,'Akhir')}<small class="kanan">${r.id ? `Rekam ${i + 1} dari ${all.length}` : `${all.length} rekam`}</small></div>`;
+    onSubmit('#f', async d => { const s = await api('save', d); if (r.id) await render(); else location.hash = '#form/' + s.id; say('Data produksi disimpan.'); });
     if ($('#hapus')) onClick('#hapus', async () => { if (confirm(`Hapus "${r.judul}"?`)) { await api('remove', {id:r.id}); location.hash = '#katalog'; } });
   },
   async master(ok) {
-    const all = await api('master'); if (!ok()) return;
-    const groups = ['dewey','kategori','jenis','status','format_hal','jenis_tulisan','format_cetakan'];
-    isi.innerHTML = `<h1>Master data</h1><p>Isi kode yang sudah ada untuk mengubah opsinya.</p><form id="m" class="grid">${select('grup','Kelompok',groups)}${input('kode','Kode','','text','required')}${input('nama','Nama','','text','required')}${select('status','Status',['Aktif','Nonaktif'])}<button class="utama">Simpan opsi</button></form><div id="list"></div>`;
-    const g = $('#m [name=grup]');
-    const draw = () => $('#list').innerHTML = table(['Kode','Nama','Status',''], all.filter(m => m.grup === g.value).map(m => [esc(m.kode), esc(m.nama), esc(m.status), `<button class="bahaya" data-k="${esc(m.kode)}">Hapus</button>`]));
-    g.addEventListener('change', draw); draw();
-    onSubmit('#m', async d => { await api('masterSave', d); const j = all.findIndex(m => m.grup === d.grup && m.kode === d.kode); if (j < 0) all.push(d); else all[j] = d; draw(); say('Opsi disimpan.'); });
-    onClick('#list', async b => { if (!confirm('Hapus opsi ini?')) return; await api('masterRemove', {grup:g.value, kode:b.dataset.k}); all.splice(all.findIndex(m => m.grup === g.value && m.kode === b.dataset.k), 1); draw(); });
+    const [all, books] = await Promise.all([api('master'), api('list')]); if (!ok()) return;
+    const G = {dewey:['Dewey','dewey'], kategori:['Kategori','kategori'], jenis:['Jenis','jenis'], status:['Status','status'], format_hal:['Format Halaman','formathal'], jenis_tulisan:['Jenis Tulisan','jenistulisan'], format_cetakan:['Format Cetakan','formatcetakan']};
+    let g = 'dewey';
+    isi.innerHTML = `<div class="card baris" id="pil"></div><div class="grid"><div id="list"></div><form id="m" class="card dua"><h2>Tambah atau Ubah Opsi</h2>${input('kode','Kode Opsi','','text','required')}${input('nama','Nama Tampil','','text','required')}${select('status','Status',['Aktif','Nonaktif'])}<button class="pri penuh">Simpan Opsi</button></form></div>`;
+    const draw = () => {
+      $('#pil').innerHTML = Object.keys(G).map(k => `<button data-g="${k}" aria-pressed="${k === g}">${G[k][0]} <span class="mono">${all.filter(m => m.grup === k).length}</span></button>`).join('');
+      $('#list').innerHTML = table(['Kode','Nama Opsi','Dipakai','Status','Aksi'], all.filter(m => m.grup === g).map(m => [mono(m.kode), esc(m.nama), books.filter(b => b[G[g][1]] === (g === 'dewey' ? m.kode : m.nama)).length + ' buku', badge(m.status), `<div class="baris"><button data-e="${esc(m.kode)}" aria-label="Ubah">${icon('edit')}</button><button class="hapus" data-h="${esc(m.kode)}" aria-label="Hapus">${icon('delete')}</button></div>`]));
+    };
+    const at = k => all.findIndex(m => m.grup === g && m.kode === k);
+    onClick('#pil', b => { g = b.dataset.g; $('#m').reset(); draw(); });
+    onClick('#list', async b => {
+      if (b.dataset.e) { const m = all[at(b.dataset.e)]; ['kode','nama','status'].forEach(k => $('#m')[k].value = m[k]); }
+      else if (confirm('Hapus opsi ini?')) { await api('masterRemove', {grup:g, kode:b.dataset.h}); all.splice(at(b.dataset.h), 1); draw(); }
+    });
+    onSubmit('#m', async (d, f) => { d.grup = g; await api('masterSave', d); const j = at(d.kode); if (j < 0) all.push(d); else all[j] = d; f.reset(); draw(); say('Opsi disimpan.'); });
+    draw();
   },
   async laporan(ok) {
-    const y = new Date().getFullYear();
-    isi.innerHTML = `<h1>Laporan produksi</h1><div class="baris">${select('t','Tahun jadi',[['','Semua'],...[y+1,y,y-1,y-2].map(n => [String(n), String(n)])],String(y))}<button id="csv">Unduh CSV (Excel)</button><button id="cetak">Cetak / PDF</button></div><div id="list"></div>`;
-    let rows = [], seq = 0;
-    const head = ['Kategori','Jenis','Judul','Hal. awas','Hal. Braille','Selesai'];
-    const cells = r => [r.kategori, r.jenis, r.judul, r.halawas, r.halbrl, r.selesai];
-    const load = async () => { const n = ++seq; const res = await api('report', {tahun:$('[name=t]').value}); if (n !== seq || !ok()) return; rows = res; $('#list').innerHTML = table(head, rows.map(r => cells(r).map(esc))); };
-    $('[name=t]').addEventListener('change', () => run(load));
+    const master = await api('master'); if (!ok()) return;
+    const y = new Date().getFullYear(), some = (g, l) => [['', l], ...master.filter(m => m.grup === g).map(m => [m.nama, m.nama])];
+    isi.innerHTML = `<div class="card baris">${select('t','Tahun Produksi',[['','Semua'],...[y+1,y,y-1,y-2].map(n => [String(n), String(n)])],String(y))}${select('k','Kategori',some('kategori','Semua Kategori'))}${select('j','Jenis',some('jenis','Semua Jenis'))}<button id="csv" class="ok kanan">Unduh Excel (CSV)</button><button id="cetak" class="pri">Ekspor PDF</button></div><div id="sum" class="grid"></div><div id="list"></div>`;
+    let all = [], rows = [], seq = 0;
+    const head = ['Kategori','Jenis','Jumlah Judul','Hal. Awas','Hal. Braille','Selesai'], cells = r => [r.kategori, r.jenis, r.judul, r.halawas, r.halbrl, r.selesai];
+    const draw = () => {
+      rows = all.filter(r => (!$('[name=k]').value || r.kategori === $('[name=k]').value) && (!$('[name=j]').value || r.jenis === $('[name=j]').value));
+      const tot = k => rows.reduce((a, r) => a + r[k], 0);
+      $('#sum').innerHTML = stat('Total Judul', tot('judul')) + stat('Halaman Awas', tot('halawas')) + stat('Halaman Braille', tot('halbrl'));
+      $('#list').innerHTML = table(head, rows.map(r => cells(r).map(esc)));
+    };
+    const load = async () => { const n = ++seq, res = await api('report', {tahun:$('[name=t]').value}); if (n !== seq || !ok()) return; all = res; draw(); };
+    $('[name=t]').onchange = () => run(load); $('[name=k]').onchange = $('[name=j]').onchange = draw;
     $('#cetak').onclick = () => print();
     $('#csv').onclick = () => { const q = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeffsep=;\n' + [head, ...rows.map(cells)].map(r => r.map(q).join(';')).join('\n')], {type:'text/csv'})); a.download = 'laporan-braille.csv'; a.click(); };
     await load();
   },
   async user(ok) {
     const all = await api('users'); if (!ok()) return;
-    isi.innerHTML = `<h1>Pengguna</h1><div id="list">${table(['Nama','Email','Peran','Status','Aksi'], all.map(u => [esc(u.nama), esc(u.email), `<select aria-label="Peran ${esc(u.nama)}" data-e="${esc(u.email)}">${opts(ROLES,u.role)}</select>`, esc(u.status), `<button data-e="${esc(u.email)}" data-s="${u.status === 'Aktif' ? 'Nonaktif' : 'Aktif'}">${u.status === 'Menunggu' ? 'Setujui akun' : u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button> <button data-e="${esc(u.email)}">Reset sandi</button>`]))}</div>`;
+    const wait = all.filter(u => u.status === 'Menunggu');
+    const act = (u, s, label, cls) => `<button class="${cls}" data-e="${esc(u.email)}" data-s="${s}">${label}</button>`;
+    const akses = [['Lihat Katalog',1,1,1,1],['Input & Edit Form',1,1,1,0],['Hapus Buku',1,0,0,0],['Master Data',1,0,0,0],['Laporan & Ekspor',1,1,0,0],['Pengguna',1,0,0,0]];
+    isi.innerHTML = `<div id="list"><div class="card"><h2>Menunggu Persetujuan (${wait.length})</h2><div class="grid">${wait.map(u => `<div class="baris"><div>${esc(u.nama)}<small>${esc(u.email)}, ${esc(u.role)}</small></div><span class="kanan">${act(u,'Aktif','Setujui','ok')} ${act(u,'Nonaktif','Tolak','hapus')}</span></div>`).join('') || '<small>Tidak ada permintaan.</small>'}</div></div><br>
+    ${table(['Nama Lengkap','Email','Role','Status','Aksi'], all.filter(u => u.status !== 'Menunggu').map(u => [esc(u.nama), mono(u.email), `<select aria-label="Role ${esc(u.nama)}" data-e="${esc(u.email)}">${opts(ROLES,u.role)}</select>`, badge(u.status), `<div class="baris">${act(u, u.status === 'Aktif' ? 'Nonaktif' : 'Aktif', u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan','')}<button data-e="${esc(u.email)}">Reset Password</button></div>`]))}</div>
+    <h2>Hak Akses per Role</h2>${table(['Modul', ...ROLES], akses.map(([m, ...v]) => [m, ...v.map(x => x ? 'Ya' : 'Tidak')]))}`;
     onClick('#list', async b => {
       if (b.dataset.s) { await api('userSet', {email:b.dataset.e, status:b.dataset.s}); await render(); }
       else if (confirm('Reset kata sandi ' + b.dataset.e + '?')) say(`Kata sandi sementara untuk ${b.dataset.e}: ${await api('userReset', {email:b.dataset.e})}`);
     });
-    $('#list').addEventListener('change', e => run(async () => { await api('userSet', {email:e.target.dataset.e, role:e.target.value}); say('Peran disimpan.'); }));
+    $('#list').addEventListener('change', e => run(async () => { await api('userSet', {email:e.target.dataset.e, role:e.target.value}); say('Role disimpan.'); }));
   },
   async pengaturan() {
-    isi.innerHTML = `<h1>Pengaturan</h1><div class="baris">${select('tema','Tema',[['system','Ikuti perangkat'],['light','Terang'],['dark','Gelap']],localStorage.getItem('tema'))}<button id="pasang">Pasang aplikasi</button><button id="out">Keluar</button></div><h2>Ubah kata sandi</h2><form id="pw" class="grid">${input('lama','Kata sandi lama','','password','required')}${input('baru','Kata sandi baru','','password','required minlength="8"')}<button class="utama">Ubah kata sandi</button></form>`;
-    $('[name=tema]').onchange = e => tema(e.target.value);
-    $('#pasang').onclick = () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".');
-    $('#out').onclick = keluar;
-    onSubmit('#pw', async (d, f) => { await api('password', d); f.reset(); say('Kata sandi diubah.'); });
+    const draw = () => {
+      const now = localStorage.getItem('tema');
+      isi.innerHTML = `<div class="card"><h2>Tema & Preferensi Tampilan</h2><br><div class="grid" id="tema">${[['light','Mode Pagi (Terang)'],['dark','Mode Malam (Gelap)'],['system','Ikuti Sistem']].map(([k, l]) => `<button data-t="${k}" aria-pressed="${k === now}">${l}</button>`).join('')}</div></div>
+      <div class="card baris"><div><h2>Aplikasi Web (PWA)</h2><small>Pasang di perangkat untuk akses cepat</small></div><button id="pasang" class="pri kanan">Pasang Aplikasi</button></div>
+      <form id="pw" class="card dua"><h2>Ubah Kata Sandi</h2>${input('lama','Kata Sandi Lama','','password','required')}${input('baru','Kata Sandi Baru','','password','required minlength="8"')}<button class="pri penuh">Ubah Kata Sandi</button></form>`;
+      onClick('#tema', b => { tema(b.dataset.t); draw(); });
+      $('#pasang').onclick = () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".');
+      onSubmit('#pw', async (d, f) => { await api('password', d); f.reset(); say('Kata sandi diubah.'); });
+    };
+    draw();
   }
 };
+const INFO = {masuk:['',''], katalog:['Daftar Katalog Buku Braille','Pantau koleksi, grafik produksi, dan data pengetik'], form:['Form Data Produksi Buku Braille','Metadata bibliografi dan spesifikasi cetak'], master:['Manajemen Master Data','Pilihan dropdown pada Form Produksi'], laporan:['Laporan Produksi & Ekspor','Rekapitulasi katalog dan capaian halaman'], user:['Manajemen User & RBAC','Persetujuan akun dan hak akses'], pengaturan:['Pengaturan Aplikasi','Tema, instalasi, dan kata sandi']};
 let versi = 0;
 async function render() {
   let [page, id] = location.hash.slice(1).split('/');
   if (!sesi) page = 'masuk'; else if (!pages[page] || page === 'masuk') page = 'katalog';
-  const role = sesi?.role, menu = !sesi ? [] : [['katalog','Katalog'],['form','Buku baru',role !== 'Viewer'],['laporan','Laporan',['Administrator','Operator Pengetik'].includes(role)],['master','Master data',role === 'Administrator'],['user','Pengguna',role === 'Administrator'],['pengaturan','Pengaturan']].filter(m => m[2] !== false);
-  $('#menu').innerHTML = menu.map(([k, t]) => `<a href="#${k}" ${k === page ? 'aria-current="page"' : ''}>${t}</a>`).join('');
+  const role = sesi?.role, menu = !sesi ? [] : [['katalog','Daftar Katalog','library_books'],['form','Form Produksi','edit_document'],['master','Master Data','tune',role === 'Administrator'],['laporan','Laporan','bar_chart',['Administrator','Operator Pengetik'].includes(role)],['user','Manajemen User','manage_accounts',role === 'Administrator'],['pengaturan','Pengaturan','settings']].filter(m => m[3] !== false);
+  $('#menu').innerHTML = menu.map(([k, t, i]) => `<a href="#${k}" ${k === page ? 'aria-current="page"' : ''}>${icon(i)}${t}</a>`).join('');
+  document.body.classList.toggle('tamu', !sesi);
+  [$('#judul').textContent, $('#sub').textContent] = INFO[page];
+  $('#akun').innerHTML = sesi ? `${esc(sesi.nama)} <button id="out">Keluar</button>` : '';
+  if (sesi) $('#out').onclick = keluar;
   const n = ++versi;
   isi.replaceChildren(); isi.textContent = 'Memuat…';
   await run(() => pages[page](() => n === versi, id));

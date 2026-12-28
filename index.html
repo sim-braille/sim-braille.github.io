@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- Hallmark · macrostructure: workbench · theme: percetakan navy · genre: modern-minimal · slop test: belum diuji render -->
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Produksi Buku Braille</title><meta name="theme-color" content="#00236F">
+<title>Katalog Braille</title><meta name="theme-color" content="#00236F">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Hanken+Grotesk:wght@400;600&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head>
-<body><header><strong>Produksi Braille</strong><nav id="menu" aria-label="Menu utama"></nav></header>
-<p id="pesan" role="status" aria-live="polite" hidden></p>
-<main id="isi"></main>
+<body><aside><div class="merek"><i class="material-symbols-outlined" aria-hidden="true">menu_book</i><div><b>Katalog Braille</b><small>Sistem Produksi</small></div></div><nav id="menu" aria-label="Navigasi utama"></nav></aside>
+<div class="utamaan"><header><div><h1 id="judul"></h1><small id="sub"></small></div><span id="akun"></span></header>
+<p id="pesan" role="status" aria-live="polite" hidden></p><main id="isi"></main></div>
 <script src="config.js"></script><script src="app.js"></script></body></html>
