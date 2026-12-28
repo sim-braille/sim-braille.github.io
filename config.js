@@ -1,5 +1,5 @@
 // Isi setelah deploy. Tidak ada rahasia di file ini.
 window.CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbytl8FbYZKPDG8zJxHUPmVIURrWhmW_bACfqs5xyVoG_bMeeEujAwqy3NUuJIq9Svt4/exec',
   VERSI: '1.0.0'
 };
