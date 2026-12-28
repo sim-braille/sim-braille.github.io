@@ -1,0 +1,2 @@
+{ "name": "Katalog Buku Braille", "short_name": "Braille", "lang": "id", "start_url": "./", "display": "standalone", "background_color": "#F3F9FF", "theme_color": "#38BDF8",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
