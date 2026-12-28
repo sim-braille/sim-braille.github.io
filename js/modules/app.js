@@ -12,7 +12,7 @@ async function route() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   let view;
   try {
-    if (!State.user) view = () => name === 'menunggu' ? pendingView() : loginView();
+    if (!State.user) view = () => name === 'menunggu' ? pendingView() : name === 'daftar' ? registerView() : loginView();
     else if (State.user.must_change_password) view = () => passwordView(true);
     else view = () => ({
       beranda: homeView, katalog: catalogView, buku: () => detailView(arg), tambah: () => bookFormView(), ubah: () => bookFormView(arg),
@@ -33,7 +33,7 @@ async function start() {
     try { Object.assign(State, await api('app.bootstrap')); }
     catch (e) { if (e.code) Store.clearSession(); else snack(e.message, true); }
   }
-  if (State.user && ['', '#/masuk', '#/menunggu'].includes(location.hash)) history.replaceState(null, '', '#/beranda');
+  if (State.user && ['', '#/masuk', '#/menunggu', '#/daftar'].includes(location.hash)) history.replaceState(null, '', '#/beranda');
   route();
 }
 setTheme(Store.get('tema') || 'sistem');

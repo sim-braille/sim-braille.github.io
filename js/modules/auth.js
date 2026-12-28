@@ -3,46 +3,41 @@ function saveSession(r, remember) {
   Store.set('token', r.token, remember);
   State.user = null;
 }
+const showPasswordToggle = () => h('label', { class: 'check' }, h('input', { type: 'checkbox', onchange: e => { e.target.closest('form').querySelectorAll('[autocomplete$=password]').forEach(p => { p.type = e.target.checked ? 'text' : 'password'; }); } }), 'Lihat password');
 function loginView() {
-  const gbox = h('div', {});
   const help = h('p', {});
   const f = form([
     field('Username', 'username', '', { required: true, autocomplete: 'username' }),
     field('Password', 'password', '', { required: true, type: 'password', autocomplete: 'current-password', maxlength: 128 }),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', onchange: e => { const p = e.target.closest('form').elements.password; p.type = e.target.checked ? 'text' : 'password'; } }), 'Lihat password'),
+    showPasswordToggle(),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'remember' }), 'Ingat saya 30 hari')
   ], 'Masuk', async data => {
-    const r = await api('auth.login', { username: data.username, password: data.password, remember: data.remember, device: navigator.userAgent });
-    saveSession(r, data.remember); await start();
+    try {
+      const r = await api('auth.login', { username: data.username, password: data.password, remember: data.remember, device: navigator.userAgent });
+      saveSession(r, data.remember); await start();
+    } catch (e) {
+      if (e.code === 'ACCOUNT_PENDING') location.hash = '#/menunggu'; else throw e;
+    }
   });
   api('helpdesk.public').then(r => { if (r.wa) help.append(h('a', { href: 'https://wa.me/' + r.wa, rel: 'noreferrer', target: '_blank' }, 'Hubungi Help Desk lewat WhatsApp')); }).catch(() => {});
-  googleButton(gbox, f);
-  return h('div', { class: 'center card' }, h('h1', {}, 'Katalog Buku Braille'), h('p', {}, 'Masuk untuk melanjutkan.'), f, gbox, help);
+  return h('div', { class: 'center card' }, h('h1', {}, 'Katalog Buku Braille'), h('p', {}, 'Masuk untuk melanjutkan.'), f, h('p', {}, 'Belum punya akun? ', h('a', { href: '#/daftar' }, 'Daftar')), help);
 }
-async function googleButton(box, f) {
-  try {
-    const n = await api('auth.nonce');
-    if (!n.client_id) return;
-    const render = () => {
-      google.accounts.id.initialize({ client_id: n.client_id, nonce: n.nonce, callback: async res => {
-        try {
-          const remember = f.elements.remember.checked;
-          const r = await api('auth.google', { credential: res.credential, remember, device: navigator.userAgent });
-          saveSession(r, remember); await start();
-        } catch (e) {
-          if (e.code === 'ACCOUNT_PENDING') location.hash = '#/menunggu';
-          else { snack(e.message, true); googleButton(box, f); }
-        }
-      } });
-      box.replaceChildren();
-      google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'id' });
-    };
-    if (window.google && google.accounts) render();
-    else document.head.append(h('script', { src: 'https://accounts.google.com/gsi/client', async: true, onload: render }));
-  } catch (e) { /* login password tetap tersedia */ }
+function registerView() {
+  return h('div', { class: 'center card' }, h('h1', {}, 'Daftar akun'), h('p', {}, 'Akun baru bisa dipakai setelah disetujui Super Admin.'),
+    form([
+      field('Nama lengkap', 'full_name', '', { required: true, autocomplete: 'name' }),
+      field('Username', 'username', '', { required: true, autocomplete: 'username' }),
+      field('Password, minimal 12 karakter', 'password', '', { required: true, type: 'password', autocomplete: 'new-password', maxlength: 128 }),
+      field('Ulangi password', 'password2', '', { required: true, type: 'password', autocomplete: 'new-password', maxlength: 128 }),
+      showPasswordToggle()
+    ], 'Daftar', async d => {
+      if (d.password !== d.password2) throw new Error('Kedua password tidak sama.');
+      await api('auth.register', { full_name: d.full_name, username: d.username, password: d.password });
+      location.hash = '#/menunggu';
+    }, link('Kembali', '#/masuk')));
 }
 function pendingView() {
-  return h('div', { class: 'center card' }, h('h1', {}, 'Menunggu persetujuan'), h('p', {}, 'Akun Anda menunggu persetujuan. Coba masuk lagi setelah disetujui.'), link('Keluar', '#/masuk'));
+  return h('div', { class: 'center card' }, h('h1', {}, 'Menunggu persetujuan'), h('p', {}, 'Akun Anda menunggu persetujuan. Coba masuk lagi setelah disetujui.'), link('Ke halaman masuk', '#/masuk'));
 }
 function passwordView(forced) {
   const has = State.user.has_password;

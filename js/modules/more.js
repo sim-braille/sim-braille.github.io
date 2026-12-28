@@ -44,7 +44,7 @@ async function usersView() {
   const pending = users.filter(u => u.account_status === 'MENUNGGU').map(u => {
     const role = field('Role untuk ' + u.full_name, 'role', 'PEMBACA', { options: roles });
     const act = async (a, msg) => { try { await api(a, { id: u.id, role: role.querySelector('select').value }, crypto.randomUUID()); done(msg); } catch (e) { snack(e.message, true); } };
-    return h('li', { class: 'item' }, h('b', {}, u.full_name), h('p', {}, `${u.email} · daftar ${u.created_at.slice(0, 10)}`), role,
+    return h('li', { class: 'item' }, h('b', {}, u.full_name), h('p', {}, `Username: ${u.username} · daftar ${u.created_at.slice(0, 10)}`), role,
       h('div', { class: 'actions' }, button('Tolak', () => act('users.reject', 'Akun ditolak.'), 'danger'), button('Setujui', () => act('users.approve', 'Akun disetujui.'), 'primary')));
   });
   const edit = u => {
@@ -53,7 +53,7 @@ async function usersView() {
       field('Status akun', 'account_status', u.account_status === 'AKTIF' ? 'AKTIF' : 'NONAKTIF', { options: ['AKTIF', 'NONAKTIF'] }),
       field('Terhubung ke relawan', 'relawan_id', u.relawan_id, { options: names })
     ], 'Simpan', async (data, key) => { await api('users.update', Object.assign(data, { id: u.id }), key); d.close(); done('Akun diperbarui.'); }),
-      u.username && button('Reset password', async () => { try { const r = await api('users.resetPassword', { id: u.id }, crypto.randomUUID()); d.close(); showPassword(r.temporary_password); } catch (e) { snack(e.message, true); } }));
+      button('Reset password', async () => { try { const r = await api('users.resetPassword', { id: u.id }, crypto.randomUUID()); d.close(); showPassword(r.temporary_password); } catch (e) { snack(e.message, true); } }));
   };
   const add = () => {
     const d = dialog('Akun baru', form([field('Nama lengkap', 'full_name', '', { required: true }), field('Username', 'username', '', { required: true }), field('Role', 'role', 'PEMBACA', { options: roles }), field('Terhubung ke relawan', 'relawan_id', '', { options: names })],
@@ -61,7 +61,7 @@ async function usersView() {
   };
   return page('Akun pengguna', h('h2', {}, 'Menunggu persetujuan'), pending.length ? h('ul', { class: 'list' }, pending) : h('p', {}, 'Tidak ada akun yang menunggu.'),
     h('h2', {}, 'Semua akun'), h('p', {}, button('Tambah akun', add, 'primary')),
-    h('ul', { class: 'list' }, users.filter(u => u.account_status !== 'MENUNGGU').map(u => h('li', {}, h('button', { class: 'item', type: 'button', onclick: () => edit(u) }, h('b', {}, u.full_name), h('span', { class: 'meta' }, [u.username || u.email, u.role, u.account_status].filter(Boolean).join(' · ')))))));
+    h('ul', { class: 'list' }, users.filter(u => u.account_status !== 'MENUNGGU').map(u => h('li', {}, h('button', { class: 'item', type: 'button', onclick: () => edit(u) }, h('b', {}, u.full_name), h('span', { class: 'meta' }, [u.username, u.role, u.account_status].filter(Boolean).join(' · ')))))));
 }
 async function auditView(p = 1) {
   const d = await api('audit.list', { page: p });

@@ -83,24 +83,31 @@ async function bookFormView(id) {
   const opt = (label, key, o) => field(label, key, v(key), o);
   const dup = h('div', { role: 'status' });
   const names = vols.items.map(x => [x.id, x.nama]);
+  // Urutan dan nama isian mengikuti form Access lama.
+  const num = { inputmode: 'numeric' };
   const fields = [
+    h('p', {}, 'Nomor: ', h('b', {}, b.nomor || (id ? 'bentrok, belum diberi nomor' : 'otomatis saat disimpan'))),
+    id && !b.nomor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'beri_nomor_baru' }), 'Beri nomor baru'),
+    h('div', { class: 'grid' },
+      opt('Dewey', 'dewey', { options: dewey.items.map(x => [x.kode, x.kode + ' ' + x.subjek]).concat(v('dewey') && !dewey.items.some(x => x.kode === v('dewey')) ? [[v('dewey'), v('dewey') + ' (tidak ada di master)']] : []) }),
+      opt('Kategori', 'kategori', { options: c.kategori })),
     opt('Judul', 'judul', { required: true }), opt('Sub judul', 'sub_judul'), opt('Pengarang', 'pengarang'), dup,
     h('div', { class: 'grid' },
       opt('Penerbit', 'penerbit_id', { options: pubs.items.map(x => [x.id, x.nama]) }),
-      opt('Penerbit (teks, bila belum ada di daftar)', 'penerbit_teks'),
-      opt('Cetakan', 'cetakan'), opt('Tahun terbit', 'tahun_terbit', { inputmode: 'numeric' }),
-      opt('Dewey', 'dewey', { options: dewey.items.map(x => [x.kode, x.kode + ' ' + x.subjek]).concat(b.dewey && !dewey.items.some(x => x.kode === b.dewey) ? [[b.dewey, b.dewey + ' (tidak ada di master)']] : []) }),
-      opt('Kategori', 'kategori', { options: c.kategori }), opt('Jenis', 'jenis', { options: c.jenis }),
-      opt('Jenis tulisan', 'jenis_tulisan', { options: c.jenis_tulisan }), opt('Versi aplikasi', 'versi_aplikasi', { options: c.versi_aplikasi }),
-      opt('Ukuran', 'ukuran', { options: c.ukuran }), opt('Format cetak', 'format_cetak', { options: c.format_cetak }),
-      opt('Status', 'status', { options: c.status }), opt('Tahap (saat Sedang)', 'tahap', { options: c.tahap }),
-      can('volunteers.view') && opt('Penyalin (cetak ke Word)', 'penyalin_id', { options: names }),
-      can('volunteers.view') && opt('Pengetik braille dan koreksi', 'pengetik_id', { options: names }),
-      opt('Halaman awas', 'hal_awas', { inputmode: 'numeric' }), opt('Halaman braille', 'hal_braille', { inputmode: 'numeric' }),
+      opt('Penerbit (ketik bila belum ada di daftar)', 'penerbit_teks'),
+      opt('Cetakan', 'cetakan'), opt('Tahun terbit', 'tahun_terbit', num),
+      opt('Halaman awas', 'hal_awas', num), opt('Halaman braille', 'hal_braille', num),
+      opt('Jenis', 'jenis', { options: c.jenis }), opt('Status', 'status', { options: c.status }),
+      opt('Tahap (saat Sedang)', 'tahap', { options: c.tahap }),
+      opt('Pengetik braille (nama)', 'pengetik_teks'),
+      can('volunteers.view') && opt('Pengetik dari daftar relawan', 'pengetik_id', { options: names }),
+      opt('Versi aplikasi', 'versi_aplikasi', { options: c.versi_aplikasi }), opt('Ukuran', 'ukuran', { options: c.ukuran }),
+      opt('Penyalin (nama)', 'penyalin_teks'),
+      can('volunteers.view') && opt('Penyalin dari daftar relawan', 'penyalin_id', { options: names }),
       opt('Tanggal jadi', 'tgl_jadi', { type: 'date' }),
+      opt('Jenis tulisan', 'jenis_tulisan', { options: c.jenis_tulisan }), opt('Format cetakan', 'format_cetak', { options: c.format_cetak }),
       opt('Unggah KEBI', 'kebi_status', { options: ['SUDAH'], empty: 'Belum' }), opt('Tanggal unggah KEBI', 'kebi_tanggal', { type: 'date' })),
-    opt('Keterangan', 'keterangan', { type: 'textarea' }),
-    id && !b.nomor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'beri_nomor_baru' }), 'Beri nomor baru')
+    opt('Keterangan', 'keterangan', { type: 'textarea' })
   ];
   const f = form(fields, 'Simpan', async (data, key) => {
     const r = await api(id ? 'books.update' : 'books.create', Object.assign(data, { id, versi: b.versi }), key);
