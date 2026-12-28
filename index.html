@@ -5,7 +5,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=block" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head>
-<body><aside><div class="merek"><i class="material-symbols-outlined" aria-hidden="true">menu_book</i><div><b>Katalog Braille</b><small>Sistem Produksi</small></div></div><nav id="menu" aria-label="Navigasi utama"></nav></aside>
-<div class="utamaan"><header><div><h1 id="judul"></h1><small id="sub"></small></div><span id="akun"></span></header>
+<body><aside><div class="merek"><i class="material-symbols-outlined" aria-hidden="true">menu_book</i><div><b>Katalog Braille</b><small>Sistem Produksi</small></div></div><nav id="menu" aria-label="Navigasi utama"></nav><div class="pwa"><b>Aplikasi Web (PWA)</b><small>Pasang di perangkat untuk akses cepat</small><button id="pasang-samping">Pasang Aplikasi</button></div></aside>
+<div class="utamaan"><header><div><h1 id="judul"></h1><small id="sub"></small></div><div class="alat"><span id="server" class="badge b-ok">Terhubung</span><span id="akun"></span></div></header>
 <p id="pesan" role="status" aria-live="polite" hidden></p><main id="isi"></main></div>
+<script>
+// Teks otomatis HURUF KAPITAL (tampilan dan data tersimpan), kecuali email, username, kata sandi, kode master, dan tautan KEBI
+(() => {
+  const KECUALI = ['email', 'username', 'password', 'lama', 'baru', 'kode', 'kebi'];
+  const kapital = e => {
+    const el = e.target;
+    if (e.isComposing || !el.matches('input[type=text], input[type=search], textarea') || KECUALI.includes(el.name)) return;
+    const up = el.value.toUpperCase();
+    if (up === el.value) return;
+    const a = el.selectionStart, b = el.selectionEnd;
+    el.value = up;
+    el.setSelectionRange(a, b);
+  };
+  ['input', 'change', 'compositionend'].forEach(t => document.addEventListener(t, kapital, true));
+})();
+</script>
 <script src="config.js"></script><script src="app.js"></script></body></html>

@@ -1,4 +1,4 @@
-const CACHE = 'braille-v4';
+const CACHE = 'braille-v5';
 const FILES = ['./','index.html','style.css','config.js','app.js','manifest.webmanifest','icon.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 self.addEventListener('fetch', e => {

@@ -10,16 +10,20 @@ const say = (t, salah) => { const p = $('#pesan'); p.textContent = t; p.hidden =
 async function api(action, data) {
   let r;
   try { r = await (await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({action, data, token:sesi?.token})})).json(); }
-  catch { throw new Error('Server tidak dapat dihubungi. Periksa koneksi, lalu coba lagi.'); }
+  catch { status(false); throw new Error('Server tidak dapat dihubungi. Periksa koneksi, lalu coba lagi.'); }
+  status(true);
   if (!r.ok) { if (r.error === 'SESI_HABIS') { keluar(); throw new Error('Sesi berakhir. Silakan masuk lagi.'); } throw new Error(r.error); }
   return r.data;
 }
+const status = ok => { const s = $('#server'); s.textContent = ok ? 'Terhubung' : 'Terputus'; s.className = 'badge ' + (ok ? 'b-ok' : 'b-warn'); };
+const pasang = () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".');
+$('#pasang-samping').onclick = pasang;
 const run = async f => { try { await f(); } catch (e) { say(e.message, true); } };
 function keluar() { localStorage.removeItem('sesi'); sesi = null; location.hash = '#masuk'; }
 const tema = t => { localStorage.setItem('tema', t); document.documentElement.dataset.theme = t; };
 tema(localStorage.getItem('tema') || 'system');
 
-const table = (head, rows) => `<div class="tabel"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}">Belum ada data.</td></tr>`}</table></div>`;
+const table = (head, rows) => `<div class="tabel"><table><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}">Belum ada data.</td></tr>`}</table></div>`;
 const opts = (list, v) => list.map(x => { const [val, text] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(text)}</option>`; }).join('');
 const input = (k, label, v = '', type = 'text', extra = '') => `<label>${label}<input name="${k}" type="${type}" value="${esc(v)}" ${extra}></label>`;
 const select = (k, label, list, v) => `<label>${label}<select name="${k}">${opts(list, v)}</select></label>`;
@@ -60,7 +64,9 @@ const pages = {
       if (r.tgljadi.startsWith(now)) month[+r.tgljadi.slice(5,7) - 1]++;
     });
     const top = Math.max(1, ...month), most = Math.max(1, ...Object.values(years).flat());
-    isi.innerHTML = `<div class="grid">${stat('Total Judul Terdaftar', all.length)}${stat('Selesai Cetak Braille', count('Selesai'))}${stat('Proses Ketik & Koreksi', count('Proses Ketik','Koreksi'))}</div>
+    isi.innerHTML = `<section class="hero" aria-label="Ringkasan katalog"><div class="baris"><div><span>Total Judul Terdaftar</span><strong>${num(all.length)} Judul</strong></div>${sesi.role !== 'Viewer' ? `<a class="btn emas kanan" href="#form">${icon('add')}Input Produksi</a>` : ''}</div>
+    <div class="tiga"><div><span>Selesai Cetak</span><b>${num(count('Selesai'))}</b></div><div><span>Proses Ketik & Koreksi</span><b>${num(count('Proses Ketik','Koreksi'))}</b></div><div><span>Total Halaman Braille</span><b>${num(all.reduce((a, r) => a + (+r.halbrl || 0), 0))}</b></div></div></section>
+    <nav class="pintas" aria-label="Aksi cepat">${[['form','add_circle','Tambah Buku',sesi.role !== 'Viewer'],['master','tune','Master Data',sesi.role === 'Administrator'],['laporan','description','Laporan Excel/PDF',['Administrator','Operator Pengetik'].includes(sesi.role)],['user','manage_accounts','User & RBAC',sesi.role === 'Administrator']].filter(x => x[3]).map(([h, i, l]) => `<a href="#${h}">${icon(i)}${l}</a>`).join('')}</nav>
     <div class="card baris">${input('q','Cari Buku','','search','placeholder="Judul, nomor, atau pengarang"')}${select('kat','Kategori',names('kategori'))}${select('st','Status',names('status'))}${sesi.role !== 'Viewer' ? '<a class="btn pri kanan" href="#form">Tambah Buku Baru</a>' : ''}</div>
     <div id="list"></div><div class="baris" id="hal"></div>
     <div class="grid"><div class="card"><h2>Judul Selesai per Bulan (${now})</h2><div class="batang">${month.map((n, i) => `<div>${n}<i style="height:${n / top * 75}%"></i>${'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ')[i]}</div>`).join('')}</div></div>
@@ -149,7 +155,7 @@ const pages = {
       <div class="card baris"><div><h2>Aplikasi Web (PWA)</h2><small>Pasang di perangkat untuk akses cepat</small></div><button id="pasang" class="pri kanan">Pasang Aplikasi</button></div>
       <form id="pw" class="card dua"><h2>Ubah Kata Sandi</h2>${input('lama','Kata Sandi Lama','','password','required')}${input('baru','Kata Sandi Baru','','password','required minlength="8"')}<button class="pri penuh">Ubah Kata Sandi</button></form>`;
       onClick('#tema', b => { tema(b.dataset.t); draw(); });
-      $('#pasang').onclick = () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".');
+      $('#pasang').onclick = pasang;
       onSubmit('#pw', async (d, f) => { await api('password', d); f.reset(); say('Kata sandi diubah.'); });
     };
     draw();
@@ -164,7 +170,8 @@ async function render() {
   $('#menu').innerHTML = menu.map(([k, t, i]) => `<a href="#${k}" ${k === page ? 'aria-current="page"' : ''}>${icon(i)}${t}</a>`).join('');
   document.body.classList.toggle('tamu', !sesi);
   [$('#judul').textContent, $('#sub').textContent] = INFO[page];
-  $('#akun').innerHTML = sesi ? `${esc(sesi.nama)} <button id="out">Keluar</button>` : '';
+  $('#akun').innerHTML = sesi ? `<details class="akun"><summary>${icon('account_circle')}${esc(sesi.nama)}${icon('expand_more')}</summary><div><small>${esc(sesi.role)}</small><a href="#pengaturan">Kata sandi</a><small>Tema tampilan</small><p>${[['light','Pagi'],['dark','Malam'],['system','Sistem']].map(([k, l]) => `<button data-tema="${k}">${l}</button>`).join('')}</p><button id="out">Keluar</button></div></details>` : '';
+  document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { tema(b.dataset.tema); if (page === 'pengaturan') render(); });
   if (sesi) $('#out').onclick = keluar;
   const n = ++versi;
   isi.replaceChildren(); isi.textContent = 'Memuat…';
