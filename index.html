@@ -173,6 +173,19 @@ body:not(.siap)::after{content:"Memuat data…";position:fixed;inset:auto 0 45% 
 .otp{position:relative;display:flex;justify-content:center;gap:10px}.otp span{width:38px;height:38px;border:2px solid #1E8A70;border-radius:50%;display:grid;place-items:center;font-weight:700}.otp input{position:absolute;inset:0;width:100%;opacity:0}.otp:focus-within{outline:3px solid #D6A84F}
 @media print{body.cetak-laporan *{visibility:hidden}body.cetak-laporan .cetak,body.cetak-laporan .cetak *{visibility:visible;color:#000!important}body.cetak-laporan .cetak{position:absolute;left:0;top:0;width:100%}}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+.btn-s,.btn-p{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #c5d3cc;font-weight:600}.btn-p{background:#123C35;color:#fff;border-color:#123C35}button:disabled{opacity:.45;cursor:not-allowed}
+.kartu{display:grid;gap:12px;padding:16px;border:1px solid #DCE5DF;border-radius:12px;background:#fff}.kartu input,.kartu select,dialog input:not([type=range]):not([type=checkbox]),dialog select{width:100%;border:1px solid #9fb1a9;border-radius:8px;padding:8px}
+dialog{box-shadow:0 20px 60px #0005;text-align:center;animation:muncul .25s cubic-bezier(.3,1.6,.6,1)}dialog form{text-align:left}@keyframes muncul{from{transform:scale(.85);opacity:0}}@media(prefers-reduced-motion){dialog{animation:none}}
+.ikon{display:inline-grid;place-items:center;width:60px;height:60px;border-radius:50%;font-size:30px}.hijau{background:#DCFCE7;color:#14532D}.kuning{background:#FEF3C7;color:#92400E}.merah{background:#FEE2E2;color:#991B1B}
+#notifBadge{background:#123C35!important;color:#fff!important}#kop{display:none}
+.dark body{background:#0E1715!important}.dark body *{color:#EEF3F1!important;border-color:#2f4740}
+.dark [class*="bg-light-"],.dark [class*="bg-white"],.dark aside,.dark header,.dark .kartu,.dark dialog{background-color:#162420!important}
+.dark [class*="bg-light-primary"],.dark .btn-p,.dark aside [aria-current],.dark [aria-pressed=true],.dark #notifBadge{background-color:#1E6F5A!important;color:#fff!important}
+.dark input,.dark select,.dark textarea{background-color:#0E1715!important}.dark .hijau{background:#14532D!important}.dark .kuning{background:#78350F!important}.dark .merah{background:#7F1D1D!important}
+@media print{body.cetak-laporan>*{display:none!important}body.cetak-laporan>#kop{display:block!important;visibility:visible;color:#000;font:12px/18px serif}body.cetak-laporan #kop *{visibility:visible;color:#000!important}#kop table{width:100%;border-collapse:collapse;margin:8px 0}#kop td,#kop th{border:1px solid #000;padding:4px;text-align:left}}
+</style>
 </head>
 <body>
 <template id="p-login" data-class="bg-light-surface text-light-on-surface font-body">
@@ -3802,13 +3815,13 @@ function say(t, salah, tetap) {
   $('#toast')?.remove();
   const d = document.body.appendChild(document.createElement('dialog')); d.id = 'toast';
   d.setAttribute('aria-label', salah ? 'Kesalahan' : 'Informasi');
-  d.innerHTML = `<p role="alert"><b>${salah ? '⚠ Perlu diperiksa' : '✓ Berhasil'}</b><br>${esc(t)}</p><p style="text-align:right"><button ${BTN}>Tutup</button></p>`;
+  d.innerHTML = `<span class="ikon ${salah ? 'merah' : 'hijau'}"><i class="bi ${salah ? 'bi-x-lg' : 'bi-check-lg'}"></i></span><p role="alert"><b>${salah ? 'Ups, periksa lagi' : 'Berhasil!'}</b><br>${esc(t)}</p><p><button class="btn-p">Tutup</button></p>`;
   $('button', d).onclick = () => d.remove(); d.onclick = e => e.target === d && d.remove(); d.addEventListener('cancel', () => d.remove());
   d.showModal(); if (!tetap) setTimeout(() => d.remove(), 3000);
 }
 const tanya = t => new Promise(ya => {
   const d = document.body.appendChild(document.createElement('dialog'));
-  d.innerHTML = `<p>${esc(t)}</p><p style="display:flex;gap:8px;justify-content:flex-end"><button ${BTN} value="">Batal</button><button ${BTN} value="ya">Ya, lanjutkan</button></p>`;
+  d.innerHTML = `<span class="ikon kuning"><i class="bi bi-question-lg"></i></span><p><b>${esc(t)}</b></p><p style="display:flex;gap:8px;justify-content:flex-end"><button ${BTN} value="">Batal</button><button ${BTN} value="ya">Ya, lanjutkan</button></p>`;
   const tutup = v => { d.remove(); ya(v); };
   d.onclick = e => { if (e.target === d) tutup(false); else if (e.target.tagName === 'BUTTON') tutup(!!e.target.value); }; d.addEventListener('cancel', () => tutup(false)); d.showModal();
 });
@@ -3835,10 +3848,10 @@ async function kirim(action, data) {
 const bongkar = t => t.r.map(r => Object.fromEntries(t.h.map((k, i) => [k, r[i]])));
 let memuat;
 async function api(action, data) {
-  if (['list','master','info'].includes(action)) {
+  if (['list','master','info','lembaga'].includes(action)) {
     let c = JSON.parse(sessionStorage.getItem('boot') || 'null');
     if (!c || Date.now() - c.t > 300000) { c = await (memuat ||= kirim('boot')); memuat = null; c.t ||= Date.now(); try { sessionStorage.setItem('boot', JSON.stringify(c)); } catch {} }
-    return action === 'info' ? c.info : bongkar(c[action]);
+    return action === 'info' || action === 'lembaga' ? c[action] || {} : bongkar(c[action]);
   }
   const hasil = await kirim(action, data);
   if (!['login','otp','register','bantuan','users','report','pinCek'].includes(action)) sessionStorage.removeItem('boot');
@@ -3847,7 +3860,7 @@ async function api(action, data) {
 const run = async f => { try { await f(); } catch (e) { say(e.message, true); } };
 const on = (el, f, ev = 'click') => el && el.addEventListener(ev, e => { e.preventDefault(); run(() => f(e)); });
 const td = c => `<td class="px-4 py-3">${c}</td>`, rows = (l, n) => l.map(r => `<tr class="border-b">${r.map(td).join('')}</tr>`).join('') || `<tr><td class="px-4 py-3" colspan="${n}">Belum ada data.</td></tr>`;
-const BTN = 'class="rounded border px-3 py-2 font-semibold"';
+const BTN = 'class="btn-s"';
 const opts = (l, v) => l.map(x => { const [a, b] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`; }).join('');
 const val = (label, v) => { const e = $$('main span, main strong').find(x => !x.children.length && x.textContent.trim().startsWith(label)); if (e?.nextElementSibling) e.nextElementSibling.textContent = v; };
 const card = t => $$('main h2, main h3').find(h => h.textContent.includes(t))?.closest('[class*="border"]');
@@ -3925,11 +3938,27 @@ function tur() {
 }
 on($('#btnStartTour'), () => { buka($('#profileMenu'), false); tur(); });
 const foto = src => { const c = $('#profileAvatarCircle'); if (c && src) c.innerHTML = `<img src="${esc(src)}" alt="" style="width:100%;height:100%;border-radius:99px;object-fit:cover">`; };
-$('#avatarUploadInput')?.addEventListener('change', e => run(async () => {
-  const bmp = await createImageBitmap(e.target.files[0]), c = document.createElement('canvas'), m = Math.min(bmp.width, bmp.height); c.width = c.height = 128;
-  c.getContext('2d').drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, 128, 128);
-  const data = c.toDataURL('image/jpeg', 0.8); await api('avatarSet', {data}); foto(data); say('Foto profil disimpan.');
-}));
+const muat = src => new Promise((ok, no) => { const g = new Image(); g.onload = () => ok(g); g.onerror = () => no(new Error('Berkas bukan gambar')); g.src = src; });
+// JPEG berlatar putih, diturunkan mutu lalu ukurannya sampai muat di satu sel Sheet (di bawah 36 KB)
+const padat = c => {
+  for (let skala = 1; skala > 0.2; skala *= 0.75) {
+    const k = document.createElement('canvas'); k.width = Math.max(1, Math.round(c.width * skala)); k.height = Math.max(1, Math.round(c.height * skala));
+    const x = k.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, k.width, k.height); x.drawImage(c, 0, 0, k.width, k.height);
+    for (let q = 0.9; q > 0.3; q -= 0.1) { const u = k.toDataURL('image/jpeg', q); if (u.length < 47000) return u; }
+  }
+  throw new Error('Gambar terlalu besar, pilih yang lain');
+};
+async function potong(file) {
+  const g = await muat(URL.createObjectURL(file)), d = document.body.appendChild(document.createElement('dialog'));
+  d.innerHTML = `<p><b>Atur foto</b></p><canvas width="256" height="256" tabindex="0" aria-label="Pratinjau foto, geser dengan mouse, sentuhan, atau tombol panah" style="touch-action:none;border-radius:50%;margin:auto;cursor:move;background:#fff"></canvas><label>Perbesar <input type="range" min="1" max="4" step="0.05" value="1"></label><p style="display:flex;gap:8px;justify-content:center"><button class="btn-s" data-a="putar"><i class="bi bi-arrow-clockwise"></i>Putar</button><button class="btn-s" data-a="batal">Batal</button><button class="btn-p" data-a="simpan"><i class="bi bi-check2"></i>Pakai</button></p>`;
+  const c = $('canvas', d), z = $('input', d); let r = 0, x = 0, y = 0, p;
+  const gambar = () => { const k = c.getContext('2d'), sk = 256 / Math.min(g.width, g.height) * z.value; k.clearRect(0, 0, 256, 256); k.save(); k.translate(128 + x, 128 + y); k.rotate(r * Math.PI / 2); k.drawImage(g, -g.width * sk / 2, -g.height * sk / 2, g.width * sk, g.height * sk); k.restore(); };
+  z.oninput = gambar; c.onpointerdown = e => { p = [e.clientX - x, e.clientY - y]; c.setPointerCapture(e.pointerId); }; c.onpointerup = () => p = null;
+  c.onpointermove = e => { if (p) { x = e.clientX - p[0]; y = e.clientY - p[1]; gambar(); } };
+  c.onkeydown = e => { const m = {ArrowLeft:[-8,0], ArrowRight:[8,0], ArrowUp:[0,-8], ArrowDown:[0,8]}[e.key]; if (m) { e.preventDefault(); x += m[0]; y += m[1]; gambar(); } };
+  d.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'putar') { r++; gambar(); } if (a === 'batal') d.remove(); if (a === 'simpan') run(async () => { const data = padat(c); await api('avatarSet', {data}); foto(data); d.remove(); say('Foto profil disimpan.'); }); };
+  d.showModal(); gambar();
+}
 on($('#notifBtn'), () => buka($('#notifMenu')));
 if (sesi) run(async () => {
   const info = await api('info'); foto(info.avatar);
@@ -3964,6 +3993,51 @@ for (const id of ['profileEditForm', 'passwordEditForm']) {
   [$('#btnEditProfile'), $('#btnEditPassword')].forEach(b => b?.addEventListener('click', () => kunci(true)));
 }
 if (sesi) $('#pe_name')?.closest('form').insertAdjacentHTML('beforeend', `<p>Username: <b>${esc(sesi.email.split('@')[0])}</b></p>`);
+
+// Profil: foto di atas nama; tombol Ubah di kanan Batal; Simpan nonaktif sebelum Ubah
+for (const [form, batal] of [['#profileEditForm', '#peCancelBtn'], ['#passwordEditForm', '#pwCancelBtn']]) {
+  const f = $(form), b = f && $('[data-ubah]', f); if (!b) continue;
+  $(batal).after(b); b.innerHTML = '<i class="bi bi-pencil"></i>Ubah';
+  const simpan = $(batal).parentElement.querySelector('#peSaveBtn,[type=submit]'); if (simpan) { simpan.type = 'submit'; simpan.disabled = true; b.addEventListener('click', () => simpan.disabled = false); [$('#btnEditProfile'), $('#btnEditPassword')].forEach(x => x?.addEventListener('click', () => simpan.disabled = true)); }
+}
+hide($('#avatarUploadInput')?.closest('label') || $('#avatarUploadInput'), ...byText('Unggah Avatar', 'label,button'));
+$('#profileEditForm')?.insertAdjacentHTML('afterbegin', '<div style="text-align:center"><img id="fotoProfil" alt="Foto profil" width="96" height="96" style="border-radius:50%;margin:auto;background:#DCE5DF"><label class="btn-s" style="margin-top:8px"><i class="bi bi-camera"></i>Ganti foto<input id="fileFoto" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px"></label></div>');
+$('#fileFoto')?.addEventListener('change', e => run(async () => { if (e.target.files[0]) await potong(e.target.files[0]); e.target.value = ''; }));
+$('#btnEditProfile')?.addEventListener('click', () => run(async () => { const a = (await api('info')).avatar; if (a) $('#fotoProfil').src = a; }));
+if (sesi && $('#serverLabel')) { $('#serverLabel').parentElement.insertAdjacentHTML('afterend', '<button class="btn-s" id="muatUlang" aria-label="Segarkan data" title="Segarkan data"><i class="bi bi-arrow-repeat"></i></button>'); on($('#muatUlang'), () => { sessionStorage.removeItem('boot'); location.reload(); }); }
+
+// Template Excel & unggah
+const KOLOM = ['nomor','judul','subjudul','pengarang','penerbit','cetakan','thnterbit','dewey','kategori','jenis','status','halawas','halbrl','formathal','jenistulisan','formatcetakan','pengetik','penyalin','tgljadi','kebi','keterangan'];
+const GRUP = {dewey:'dewey', kategori:'kategori', jenis:'jenis', status:'status', formathal:'format_hal', jenistulisan:'jenis_tulisan', formatcetakan:'format_cetakan'};
+const excel = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; x.onload = ok; x.onerror = () => no(new Error('Pustaka Excel gagal dimuat')); document.head.appendChild(x); });
+const opsiMaster = async () => { const m = await api('master'); return k => m.filter(x => x.grup === GRUP[k] && x.status === 'Aktif').map(x => k === 'dewey' ? x.kode : x.nama); };
+async function template() {
+  await excel(); const opsi = await opsiMaster(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Data'), os = wb.addWorksheet('Opsi');
+  ws.addRow(KOLOM).font = {bold:true}; ws.columns.forEach(c => { c.width = 18; c.numFmt = '@'; });
+  Object.keys(GRUP).forEach((k, i) => { const l = opsi(k); if (!l.length) return; os.getColumn(i + 1).values = [k, ...l]; const h = os.getColumn(i + 1).letter;
+    for (let r = 2; r <= 501; r++) ws.getCell(r, KOLOM.indexOf(k) + 1).dataValidation = {type:'list', allowBlank:true, showErrorMessage:true, formulae:[`Opsi!$${h}$2:$${h}$${l.length + 1}`]}; });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()])); a.download = 'template-katalog-braille.xlsx'; a.click();
+}
+async function unggah(file) {
+  if (file.size > 2e6) throw new Error('Berkas maksimal 2 MB');
+  await excel(); const opsi = await opsiMaster(), wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
+  const ws = wb.getWorksheet('Data'); if (!ws || String(ws.getCell(1, 2).value) !== 'judul') throw new Error('Gunakan template yang diunduh dari sistem');
+  const data = [], salah = [];
+  ws.eachRow((row, n) => { if (n === 1) return; const o = {};
+    KOLOM.forEach((k, i) => { const c = row.getCell(i + 1); let v = c.value instanceof Date ? c.value.toISOString().slice(0, 10) : String(c.text ?? '').trim(); if (v && GRUP[k]) { const t = opsi(k).find(x => x.toUpperCase() === v.toUpperCase()); if (t) v = t; else salah.push(`Baris ${n}: ${k} "${v}" tidak ada di Master`); } else if (k !== 'kebi') v = v.toUpperCase(); o[k] = v; });
+    if (!Object.values(o).some(Boolean)) return;
+    if (!o.judul) salah.push(`Baris ${n}: judul kosong`);
+    if ([o.halawas, o.halbrl].some(v => v && !/^\d+$/.test(v))) salah.push(`Baris ${n}: halaman harus angka`);
+    if (o.tgljadi && !/^\d{4}-\d{2}-\d{2}$/.test(o.tgljadi)) salah.push(`Baris ${n}: tgljadi harus TAHUN-BULAN-TANGGAL`);
+    data.push(o); });
+  if (salah.length) throw new Error(`Belum ada yang diunggah. ${salah.slice(0, 8).join('; ')}${salah.length > 8 ? ` dan ${salah.length - 8} lainnya` : ''}`);
+  if (!data.length) throw new Error('Template masih kosong');
+  if (!await tanya(`Unggah ${data.length} buku?`)) return;
+  let masuk = 0;
+  try { for (let i = 0; i < data.length; i += 50) masuk += await api('importBuku', {baris:data.slice(i, i + 50)}); }
+  catch (e) { throw new Error(`${masuk} buku sudah masuk, sisanya gagal: ${e.message}`); }
+  say(`${masuk} buku berhasil diunggah.`);
+}
 
 const pages = {
   login() {
@@ -4014,6 +4088,7 @@ const pages = {
     const id = rid, i = all.findIndex(r => r.id === id), r = all[i] || {};
     const G = {dewey:'dewey', kategori:'kategori', jenis:'jenis', status:'status', formathal:'format_hal', jenistulisan:'jenis_tulisan', formatcetakan:'format_cetakan'};
     const fields = $$('#brailleForm [id^=f_]');
+    if (edit) { $('#brailleForm').insertAdjacentHTML('beforebegin', '<div class="kartu" style="grid-auto-flow:row"><b>Impor dari Excel</b><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn-s" id="tmpl"><i class="bi bi-download"></i>Unduh template</button><label class="btn-p"><i class="bi bi-upload"></i>Unggah Excel<input id="fileXls" type="file" accept=".xlsx" style="position:absolute;opacity:0;width:1px"></label></div></div>'); on($('#tmpl'), template); $('#fileXls').onchange = e => run(async () => { const f = e.target.files[0]; e.target.value = ''; if (f) await unggah(f); }); }
     fields.forEach(el => { const k = el.id.slice(2); if (G[k]) { const l = master.filter(m => m.grup === G[k] && m.status === 'Aktif').map(m => k === 'dewey' ? [m.kode, `${m.kode} ${m.nama}`] : [m.nama, m.nama]); if (r[k] && !l.some(x => x[0] === r[k])) l.push([r[k], r[k]]); el.innerHTML = opts(l, r[k]); } else el.value = r[k] || ''; el.disabled = !edit; });
     $('#f_id').readOnly = true; hide($('#saveBanner'));
     $('#recordStatusBadge').textContent = r.id ? 'Rekam #' + r.id : 'Rekam Baru'; $('#recordCounter').textContent = r.id ? `Rekam ${i + 1} dari ${all.length}` : `${all.length} rekam`;
@@ -4052,7 +4127,15 @@ const pages = {
     const load = async () => { all = await api('report', {tahun:t.value}); draw(); };
     t.onchange = () => run(load); k.onchange = j.onchange = draw;
     const x = $('#btnExportExcel'); x.textContent = 'Unduh Excel (CSV)';
-    on(x, () => csv('laporan-braille.csv', [['Kategori','Jenis','Judul','Hal. Awas','Hal. Braille','Selesai'], ...f.map(r => [r.kategori, r.jenis, r.judul, r.halawas, r.halbrl, r.selesai])])); $('main tbody').closest('table').parentElement.classList.add('cetak'); on($('#btnExportPdf'), () => { document.body.classList.add('cetak-laporan'); print(); });
+    on(x, () => csv('laporan-braille.csv', [['Kategori','Jenis','Judul','Hal. Awas','Hal. Braille','Selesai'], ...f.map(r => [r.kategori, r.jenis, r.judul, r.halawas, r.halbrl, r.selesai])])); on($('#btnExportPdf'), async () => {
+      const L = await api('lembaga'), jml = (l, key) => num(l.reduce((a, r) => a + (+r[key] || 0), 0));
+      const blok = l => `<p>Jumlah Judul: ${jml(l, 'judul')}<br>Akumulasi Halaman Awas: ${jml(l, 'halawas')} Hal.<br>Akumulasi Halaman Braille: ${jml(l, 'halbrl')} Hal.</p>`;
+      $('#kop')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `<div id="kop"><div style="display:flex;gap:16px;align-items:center;border-bottom:4px double #000;padding-bottom:8px">${L.logo ? `<img src="${esc(L.logo)}" alt="" style="height:80px">` : ''}<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:700">${esc(L.nama || 'Katalog Buku Braille')}</div><div>${esc(L.alamat)}</div><div>${esc([L.telepon, L.email, L.website].filter(Boolean).join(' | '))}</div></div></div>
+        <h3 style="text-align:center">REKAPITULASI PRODUKSI BUKU BRAILLE ${esc(t.value)}</h3><h4>Total</h4>${blok(f)}
+        ${[...new Set(f.map(r => r.jenis))].map(x => { const l = f.filter(r => r.jenis === x); return `<h4>Jenis: ${esc(x || '(belum diisi)')}</h4>${blok(l)}<table><tr><th>Kategori</th><th>Judul</th><th>Hal. Awas</th><th>Hal. Braille</th></tr>${l.map(r => `<tr><td>${esc(r.kategori)}</td><td>${num(r.judul)}</td><td>${num(r.halawas)}</td><td>${num(r.halbrl)}</td></tr>`).join('')}</table>`; }).join('')}
+        ${L.pimpinan ? `<p style="text-align:right;margin-top:32px">Mengetahui,<br><br><br><br><b>${esc(L.pimpinan)}</b></p>` : ''}</div>`);
+      document.body.classList.add('cetak-laporan'); await Promise.all($$('#kop img').map(g => g.decode().catch(() => {}))); print(); });
     await load();
   },
   async user() {
@@ -4074,10 +4157,16 @@ const pages = {
     await draw();
   },
   pengaturan() {
-    $('main').insertAdjacentHTML('afterbegin', `<section class="rounded-md border p-4" style="display:grid;gap:12px"><h2><b>Akun dan Tampilan</b></h2><label>Ukuran huruf <select id="ukuran" class="rounded border p-2">${opts([['90','Kecil'],['100','Normal'],['115','Besar'],['130','Sangat besar']], localStorage.getItem('font') || '100')}</select></label><button ${BTN} id="ubahSandi">Ubah Kata Sandi</button><button ${BTN} id="aturPin">Atur PIN</button><button ${BTN} id="segar">Segarkan data</button></section>`);
+    $('main').insertAdjacentHTML('afterbegin', `<section class="kartu"><h2><b>Akun dan Tampilan</b></h2><label>Ukuran huruf <select id="ukuran" class="rounded border p-2">${opts([['90','Kecil'],['100','Normal'],['115','Besar'],['130','Sangat besar']], localStorage.getItem('font') || '100')}</select></label><button ${BTN} id="ubahSandi"><i class="bi bi-key"></i>Ubah Kata Sandi</button><button ${BTN} id="aturPin"><i class="bi bi-shield-lock"></i>Atur PIN</button><button ${BTN} id="segar">Segarkan data</button></section>`);
     $('#ukuran').onchange = e => run(async () => { huruf(e.target.value); await api('pref', {tema:localStorage.getItem('tema') || 'system', font:e.target.value}); });
     on($('#ubahSandi'), () => $('#btnEditPassword').click());
     on($('#aturPin'), () => { const d = dialog('Atur PIN', [['password','Kata sandi Anda','password'],['pin','PIN baru (6 angka)','password']], '', async v => { await api('pinSet', v); d.remove(); say('PIN disimpan.'); }); });
+    if (admin) run(async () => {
+      const L = await api('lembaga'); let logo = L.logo || '';
+      $('main').insertAdjacentHTML('beforeend', `<form id="lembaga" class="kartu"><h2><b><i class="bi bi-building"></i> Profil Lembaga (kop surat)</b></h2>${[['nama','Nama lembaga'],['alamat','Alamat'],['telepon','Telepon'],['email','Email'],['website','Website'],['pimpinan','Nama pimpinan']].map(([k, l]) => `<label>${l} (opsional)<input name="${k}" data-no-uppercase value="${esc(L[k])}"></label>`).join('')}<label>Logo (opsional)<input type="file" accept="image/*" id="logo"></label><img id="lihatLogo" alt="Logo lembaga" style="max-height:80px;justify-self:start" ${logo ? `src="${esc(logo)}"` : 'hidden'}><button class="btn-p"><i class="bi bi-save"></i>Simpan profil lembaga</button></form>`);
+      $('#logo').onchange = e => run(async () => { const g = await muat(URL.createObjectURL(e.target.files[0])), c = document.createElement('canvas'), k = Math.min(1, 320 / Math.max(g.width, g.height)); c.width = g.width * k; c.height = g.height * k; c.getContext('2d').drawImage(g, 0, 0, c.width, c.height); logo = padat(c); $('#lihatLogo').src = logo; $('#lihatLogo').hidden = false; });
+      on($('#lembaga'), async () => { await api('lembagaSet', {...Object.fromEntries([...new FormData($('#lembaga'))]), logo}); say('Profil lembaga disimpan.'); }, 'submit');
+    });
     on($('#segar'), () => { sessionStorage.removeItem('boot'); location.reload(); }); hide($('#btnConvertAllUppercase')?.closest('div'), $('#btnSaveSettings')); $$('main input[type=text], main input[type=url]').forEach(i => hide(i.closest('label') || i.parentElement)); }
 };
 run(async () => { await pages[page](); document.body.classList.add('siap'); });
