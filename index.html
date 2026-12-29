@@ -203,6 +203,41 @@ main table{display:block;overflow-x:auto;white-space:nowrap}main input,main sele
 #notifMenu,#profileMenu{position:fixed!important;left:8px!important;right:8px!important;top:64px!important;width:auto!important;max-height:75vh;overflow:auto}
 }
 </style>
+<style>
+/* 2 Spacing kelipatan 4 · 3 Skala huruf · 4 Warna bermakna */
+:root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--t-xs:12px;--t-s:14px;--t-m:16px;--t-l:20px;--t-xl:24px;--t-2xl:32px;--utama:#123C35;--sukses:#14532D;--sukses-bg:#DCFCE7;--awas:#78350F;--awas-bg:#FEF3C7;--bahaya:#991B1B;--bahaya-bg:#FEE2E2;--info:#1E3A8A;--info-bg:#DBEAFE}
+main{gap:var(--s6)!important;font-size:var(--t-s);line-height:1.5}
+/* 1 Hierarki: judul halaman > judul bagian > isi; satu tombol utama, sisanya garis */
+header h1{font-size:var(--t-xl)!important;line-height:1.25;font-weight:700!important}
+main h2,main h3{font-size:var(--t-l)!important;font-weight:700!important;line-height:1.3;margin-bottom:var(--s2)}
+main label{font-size:var(--t-s)}main small{font-size:var(--t-xs)}
+.kartu{padding:var(--s4);gap:var(--s3)}main th{font-size:var(--t-xs)!important;text-transform:uppercase;letter-spacing:.04em}main td{padding:var(--s3) var(--s4)!important}
+#btnHapus,[data-h]{background:var(--bahaya-bg)!important;color:var(--bahaya)!important;border-color:var(--bahaya)!important}
+.lencana{display:inline-flex;gap:var(--s1);align-items:center;padding:var(--s1) var(--s3);border-radius:99px;font-size:var(--t-xs);font-weight:700;white-space:nowrap}
+.lencana.sukses{background:var(--sukses-bg);color:var(--sukses)}.lencana.awas{background:var(--awas-bg);color:var(--awas)}.lencana.bahaya{background:var(--bahaya-bg);color:var(--bahaya)}.lencana.info{background:var(--info-bg);color:var(--info)}
+.dark .lencana.sukses{background:#14532D!important;color:#DCFCE7!important}.dark .lencana.awas{background:#78350F!important;color:#FEF3C7!important}.dark .lencana.bahaya,.dark #btnHapus,.dark [data-h]{background:#7F1D1D!important;color:#FEE2E2!important}.dark .lencana.info{background:#1E3A8A!important;color:#DBEAFE!important}
+/* 6 Mikro-interaksi */
+button,.btn-s,.btn-p,main a[href]{transition:transform .12s,box-shadow .2s,filter .2s}
+button:not(:disabled):active,.btn-s:active,.btn-p:active,main a[href]:active{transform:scale(.96)}
+@media(hover:hover){button:not(:disabled):hover,.btn-s:hover,.btn-p:hover{filter:brightness(1.08);box-shadow:0 2px 8px #0002}main tbody tr:hover{background:#1E8A7014}}
+:focus-visible{outline:3px solid #D6A84F!important;outline-offset:2px}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px #1E8A7033}
+.sibuk{pointer-events:none;opacity:.75}.sibuk::after{content:"";width:14px;height:14px;margin-left:var(--s2);border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:putar .7s linear infinite}
+#bawah{display:none}
+/* 5 Zona jempol (HP): navigasi bawah, sasaran sentuh 48px, simpan dan popup di bawah */
+@media(max-width:767px){
+header h1{font-size:var(--t-l)!important}main h2,main h3{font-size:var(--t-m)!important}main{gap:var(--s4)!important}
+button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]),.btn-s,.btn-p{min-height:48px}
+body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+#bawah{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid #DCE5DF;padding:var(--s1) var(--s2) calc(var(--s1) + env(safe-area-inset-bottom))}
+#bawah>*{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;gap:2px;font-size:var(--t-xs);font-weight:600;color:#52635d;border-radius:12px}#bawah i{font-size:22px}
+#bawah [aria-current]{color:var(--utama);background:#E3F1EC}.dark #bawah{background:#162420}.dark #bawah [aria-current]{background:#1E6F5A}
+#btnSimpan{position:fixed;right:var(--s3);bottom:calc(76px + env(safe-area-inset-bottom));z-index:45;box-shadow:0 8px 20px #0005}
+#helpDeskWidget{left:var(--s3)!important;right:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important}
+dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:20px 20px 0 0;padding-bottom:calc(var(--s6) + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion){*{animation-duration:.01ms!important;transition:none!important}.sibuk::after{animation:putar 1.5s linear infinite!important}}
+</style>
 </head>
 <body>
 <template id="p-login" data-class="bg-light-surface text-light-on-surface font-body">
@@ -3874,7 +3909,8 @@ async function api(action, data) {
   return hasil;
 }
 const run = async f => { try { await f(); } catch (e) { say(e.message, true); } };
-const on = (el, f, ev = 'click') => el && el.addEventListener(ev, e => { e.preventDefault(); run(() => f(e)); });
+const on = (el, f, ev = 'click') => el && el.addEventListener(ev, async e => { e.preventDefault(); const b = e.submitter || e.target.closest?.('button'); b?.classList.add('sibuk'); await run(() => f(e)); b?.classList.remove('sibuk'); });
+const lencana = v => `<span class="lencana ${{Selesai:'sukses', Aktif:'sukses', 'Proses Ketik':'awas', Menunggu:'awas', Koreksi:'info', 'Cetak Jilid':'info', Tertunda:'bahaya', Nonaktif:'bahaya'}[v] || 'info'}">${esc(v || 'Belum diisi')}</span>`;
 const td = c => `<td class="px-4 py-3">${c}</td>`, rows = (l, n) => l.map(r => `<tr class="border-b">${r.map(td).join('')}</tr>`).join('') || `<tr><td class="px-4 py-3" colspan="${n}">Belum ada data.</td></tr>`;
 const BTN = 'class="btn-s"';
 const opts = (l, v) => l.map(x => { const [a, b] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`; }).join('');
@@ -4089,7 +4125,7 @@ const pages = {
       const q = $('#searchCatalog').value.toLowerCase(), k = $('#filterKategori').value, s = $('#filterStatus').value;
       const f = all.filter(r => (!k || r.kategori === k) && (!s || r.status === s) && `${r.judul} ${r.nomor} ${r.pengarang}`.toLowerCase().includes(q)).reverse(), last = Math.max(0, Math.ceil(f.length / 10) - 1);
       hal = Math.max(0, Math.min(hal, last));
-      $('#catalogBody').innerHTML = rows(f.slice(hal * 10, hal * 10 + 10).map(r => [esc(r.nomor), `<b>${esc(r.judul)}</b><br><small>${esc(r.pengarang)}</small>`, esc(r.dewey), esc(r.kategori), `${num(r.halawas)} / ${num(r.halbrl)}`, esc(r.status), `<a ${BTN} href="#form/${encodeURIComponent(r.id)}" aria-label="Buka ${esc(r.judul)}">Buka</a>`]), 7);
+      $('#catalogBody').innerHTML = rows(f.slice(hal * 10, hal * 10 + 10).map(r => [esc(r.nomor), `<b>${esc(r.judul)}</b><br><small>${esc(r.pengarang)}</small>`, esc(r.dewey), esc(r.kategori), `${num(r.halawas)} / ${num(r.halbrl)}`, lencana(r.status), `<a ${BTN} href="#form/${encodeURIComponent(r.id)}" aria-label="Buka ${esc(r.judul)}">Buka</a>`]), 7);
       info.textContent = `${f.length} buku, halaman ${hal + 1} dari ${last + 1}`;
     };
     let tunda; ['searchCatalog','filterKategori','filterStatus'].forEach(i => $('#' + i).addEventListener('input', () => { clearTimeout(tunda); tunda = setTimeout(() => { hal = 0; draw(); }, 200); }));
@@ -4131,7 +4167,7 @@ const pages = {
       $('#masterTabs').innerHTML = Object.entries(G).map(([k, v]) => `<button ${BTN} data-g="${k}" aria-pressed="${k === g}" style="${k === g ? 'background:#123C35;color:#fff' : ''}">${v[0]} (${all.filter(m => m.grup === k).length})</button>`).join('');
       $('#activeGroupTitle').textContent = 'Master Data: ' + G[g][0];
       const q = $('#searchMaster').value.toLowerCase();
-      $('#masterBody').innerHTML = rows(all.filter(m => m.grup === g && `${m.kode} ${m.nama}`.toLowerCase().includes(q)).map(m => [esc(m.kode), esc(m.nama), books.filter(b => b[G[g][1]] === (g === 'dewey' ? m.kode : m.nama)).length + ' buku', esc(m.status), `<button ${BTN} data-e="${esc(m.kode)}">Ubah</button> <button ${BTN} data-h="${esc(m.kode)}">Hapus</button>`]), 5);
+      $('#masterBody').innerHTML = rows(all.filter(m => m.grup === g && `${m.kode} ${m.nama}`.toLowerCase().includes(q)).map(m => [esc(m.kode), esc(m.nama), books.filter(b => b[G[g][1]] === (g === 'dewey' ? m.kode : m.nama)).length + ' buku', lencana(m.status), `<button ${BTN} data-e="${esc(m.kode)}">Ubah</button> <button ${BTN} data-h="${esc(m.kode)}">Hapus</button>`]), 5);
     };
     on($('#masterTabs'), e => { const b = e.target.closest('[data-g]'); if (b) { g = b.dataset.g; draw(); } });
     on($('#masterBody'), async e => { const d = e.target.dataset; if (d.e) { const m = all.find(x => x.grup === g && x.kode === d.e); ['kode','nama','status'].forEach(k => $('#m_' + k).value = m[k]); } else if (d.h && await tanya('Hapus opsi ini?')) { await api('masterRemove', {grup:g, kode:d.h}); all = await api('master'); draw(); } });
@@ -4174,7 +4210,7 @@ const pages = {
     const draw = async () => {
       const all = await api('users'), w = all.filter(u => u.status === 'Menunggu');
       antre.innerHTML = `<h2 class="font-bold">Menunggu Persetujuan (${w.length})</h2>` + (w.map(u => `<p class="py-2">${esc(u.nama)}, ${esc(u.email)} <select aria-label="Role untuk ${esc(u.nama)}" class="rounded border p-2">${opts(ROLES, 'Viewer')}</select> ${b(u, 'Aktif', 'ACC User')} ${b(u, 'Nonaktif', 'Tolak')}</p>`).join('') || '<p>Tidak ada permintaan.</p>');
-      body.innerHTML = rows(all.filter(u => u.status !== 'Menunggu').map(u => [esc(u.nama), esc(u.email), `<select aria-label="Role ${esc(u.nama)}" data-e="${esc(u.email)}" class="rounded border p-2 bg-transparent">${opts(ROLES, u.role)}</select>`, esc(u.status), `${b(u, u.status === 'Aktif' ? 'Nonaktif' : 'Aktif', u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan')} <button ${BTN} data-e="${esc(u.email)}">Reset Password</button>`]), 5);
+      body.innerHTML = rows(all.filter(u => u.status !== 'Menunggu').map(u => [esc(u.nama), esc(u.email), `<select aria-label="Role ${esc(u.nama)}" data-e="${esc(u.email)}" class="rounded border p-2 bg-transparent">${opts(ROLES, u.role)}</select>`, lencana(u.status), `${b(u, u.status === 'Aktif' ? 'Nonaktif' : 'Aktif', u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan')} <button ${BTN} data-e="${esc(u.email)}">Reset Password</button>`]), 5);
     };
     on($('#panelUsers'), async e => { const d = e.target.closest('button')?.dataset; if (!d?.e) return; if (d.s) await api('userSet', {email:d.e, status:d.s, role:$('select', e.target.closest('p'))?.value}); else if (await tanya('Reset kata sandi ' + d.e + '?')) return say(`Kata sandi sementara: ${await api('userReset', {email:d.e})}`, false, true); await draw(); });
     body.addEventListener('change', e => run(async () => { await api('userSet', {email:e.target.dataset.e, role:e.target.value}); say('Role disimpan.'); }));
@@ -4218,7 +4254,15 @@ function pindah() {
   const j = isi.querySelector('header h1'), k = $('header h1'); if (j && k) k.parentElement.innerHTML = j.parentElement.innerHTML;
   $$('aside a[href]').forEach(a => { const b = isi.querySelector(`aside a[href="${a.getAttribute('href')}"]`); if (b) { a.className = b.className; a.getAttribute('href') === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); } });
   byText('Pasang', 'main button').forEach(b => on(b, () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".')));
-  huruf(localStorage.getItem('font') || 100); scrollTo(0, 0); tampilkan();
+  huruf(localStorage.getItem('font') || 100); scrollTo(0, 0); // navigasi bawah untuk jempol
+if (sesi) {
+  const item = [['katalog','bi-book','Katalog'], lapor && ['laporan','bi-bar-chart','Laporan'], edit && ['form','bi-plus-circle-fill','Input'], ['pengaturan','bi-gear','Atur']].filter(Boolean);
+  document.body.insertAdjacentHTML('beforeend', `<nav id="bawah" aria-label="Navigasi bawah">${item.map(([h, i, t]) => `<a href="#${h}"><i class="bi ${i}" aria-hidden="true"></i>${t}</a>`).join('')}<button type="button" id="lainnya"><i class="bi bi-list" aria-hidden="true"></i>Menu</button></nav>`);
+  const tanda = () => $$('#bawah a').forEach(a => location.hash.startsWith(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  addEventListener('hashchange', tanda); tanda();
+  $('#lainnya').onclick = e => { e.stopPropagation(); document.body.classList.toggle('buka-menu'); };
+}
+tampilkan();
 }
 addEventListener('hashchange', pindah);
 // tombol titik tiga: laci menu di HP, ciutkan menu di layar lebar
