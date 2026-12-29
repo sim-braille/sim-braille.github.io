@@ -238,6 +238,20 @@ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:20px 20px 0 0;pad
 }
 @media(prefers-reduced-motion){*{animation-duration:.01ms!important;transition:none!important}.sibuk::after{animation:putar 1.5s linear infinite!important}}
 </style>
+<style>
+#titik{flex:none}#titik+*{margin-right:auto}
+select.asli{position:absolute!important;opacity:0;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;pointer-events:none}
+.pilih{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 12px;border:1px solid #9fb1a9;border-radius:8px;background:#fff;font-size:16px;font-weight:400;text-align:left}
+.daftar{display:grid;gap:4px;max-height:45vh;overflow:auto;margin-top:8px}.daftar button{padding:10px 12px;border-radius:8px;text-align:left;min-height:44px}.daftar button:hover,.daftar [aria-selected=true]{background:#1E8A7026;font-weight:700}
+.dark .pilih{background:#0E1715!important}
+@media(max-width:767px){#titik{display:none!important}.pilih{min-height:48px}}
+@media(min-width:768px){
+body.ringkas aside{display:flex!important;width:72px!important;min-width:72px;padding-inline:8px!important;overflow:hidden}
+body.ringkas aside *{font-size:0!important;gap:0!important}body.ringkas aside .material-symbols-outlined{font-size:22px!important}
+body.ringkas aside a{justify-content:center;padding-inline:0!important;min-height:44px}body.ringkas aside .px-2{justify-content:center;padding-inline:0!important}
+body.ringkas aside>:not(:first-child),body.ringkas aside .pwa{display:none!important}
+}
+</style>
 </head>
 <body>
 <template id="p-login" data-class="bg-light-surface text-light-on-surface font-body">
@@ -3899,7 +3913,7 @@ async function kirim(action, data) {
 const bongkar = t => t.r.map(r => Object.fromEntries(t.h.map((k, i) => [k, r[i]])));
 let memuat;
 async function api(action, data) {
-  if (['list','master','info','lembaga'].includes(action)) {
+  if (['list','master','info','lembaga','petugas'].includes(action)) {
     let c = JSON.parse(sessionStorage.getItem('boot') || 'null');
     if (!c || Date.now() - c.t > 300000) { c = await (memuat ||= kirim('boot')); memuat = null; c.t ||= Date.now(); try { sessionStorage.setItem('boot', JSON.stringify(c)); } catch {} }
     return action === 'info' || action === 'lembaga' ? c[action] || {} : bongkar(c[action]);
@@ -4066,9 +4080,9 @@ if (sesi && $('#serverLabel')) { $('#serverLabel').parentElement.insertAdjacentH
 
 // Template Excel & unggah
 const KOLOM = ['nomor','judul','subjudul','pengarang','penerbit','cetakan','thnterbit','dewey','kategori','jenis','status','halawas','halbrl','formathal','jenistulisan','formatcetakan','pengetik','penyalin','tgljadi','kebi','keterangan'];
-const GRUP = {dewey:'dewey', kategori:'kategori', jenis:'jenis', status:'status', formathal:'format_hal', jenistulisan:'jenis_tulisan', formatcetakan:'format_cetakan'};
+const GRUP = {dewey:'dewey', kategori:'kategori', jenis:'jenis', status:'status', formathal:'format_hal', jenistulisan:'jenis_tulisan', formatcetakan:'format_cetakan', pengetik:'pengetik', penyalin:'penyalin'};
 const excel = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; x.onload = ok; x.onerror = () => no(new Error('Pustaka Excel gagal dimuat')); document.head.appendChild(x); });
-const opsiMaster = async () => { const m = await api('master'); return k => m.filter(x => x.grup === GRUP[k] && x.status === 'Aktif').map(x => k === 'dewey' ? x.kode : x.nama); };
+const opsiMaster = async () => { const m = await api('master'), P = await api('petugas'); return k => k === 'pengetik' || k === 'penyalin' ? P.filter(p => p[k]).map(p => p.nama) : m.filter(x => x.grup === GRUP[k] && x.status === 'Aktif').map(x => k === 'dewey' ? x.kode : x.nama); };
 async function template() {
   await excel(); const opsi = await opsiMaster(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Data'), os = wb.addWorksheet('Opsi');
   ws.addRow(KOLOM).font = {bold:true}; ws.columns.forEach(c => { c.width = 18; c.numFmt = '@'; });
@@ -4082,7 +4096,7 @@ async function unggah(file) {
   const ws = wb.getWorksheet('Data'); if (!ws || String(ws.getCell(1, 2).value) !== 'judul') throw new Error('Gunakan template yang diunduh dari sistem');
   const data = [], salah = [];
   ws.eachRow((row, n) => { if (n === 1) return; const o = {};
-    KOLOM.forEach((k, i) => { const c = row.getCell(i + 1); let v = c.value instanceof Date ? c.value.toISOString().slice(0, 10) : String(c.text ?? '').trim(); if (v && GRUP[k]) { const t = opsi(k).find(x => x.toUpperCase() === v.toUpperCase()); if (t) v = t; else salah.push(`Baris ${n}: ${k} "${v}" tidak ada di Master`); } else if (k !== 'kebi') v = v.toUpperCase(); o[k] = v; });
+    KOLOM.forEach((k, i) => { const c = row.getCell(i + 1); let v = c.value instanceof Date ? c.value.toISOString().slice(0, 10) : String(c.text ?? '').trim(); if (v && GRUP[k] && (opsi(k).length || !['pengetik','penyalin'].includes(k))) { const t = opsi(k).find(x => x.toUpperCase() === v.toUpperCase()); if (t) v = t; else salah.push(`Baris ${n}: ${k} "${v}" tidak ada di Master`); } else if (k !== 'kebi') v = v.toUpperCase(); o[k] = v; });
     if (!Object.values(o).some(Boolean)) return;
     if (!o.judul) salah.push(`Baris ${n}: judul kosong`);
     if ([o.halawas, o.halbrl].some(v => v && !/^\d+$/.test(v))) salah.push(`Baris ${n}: halaman harus angka`);
@@ -4098,6 +4112,30 @@ async function unggah(file) {
 }
 
 if (sesi && !$('#helpDeskWidget')) { const w = document.getElementById('p-katalog').content.querySelector('#helpDeskWidget'); if (w) document.body.appendChild(w.cloneNode(true)); }
+
+function cariPilih(sel) {
+  sel.classList.add('asli'); sel.tabIndex = -1;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pilih'; b.setAttribute('aria-haspopup', 'listbox');
+  const judul = sel.getAttribute('aria-label') || [...(sel.closest('label')?.childNodes || [])].find(n => n.textContent.trim())?.textContent.trim() || $(`label[for="${sel.id}"]`)?.textContent.trim() || 'Pilihan';
+  const teks = () => { const t = sel.options[sel.selectedIndex]?.text || 'Pilih…'; b.innerHTML = `<span>${esc(t)}</span><i class="bi bi-chevron-down" aria-hidden="true"></i>`; b.setAttribute('aria-label', `${judul}: ${t}`); b.disabled = sel.disabled; };
+  const asli = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  Object.defineProperty(sel, 'value', {get: () => asli.get.call(sel), set: v => { asli.set.call(sel, v); teks(); }});
+  new MutationObserver(teks).observe(sel, {childList:true, attributes:true, attributeFilter:['disabled']});
+  sel.addEventListener('change', teks); sel.addEventListener('focus', () => b.focus()); sel.form?.addEventListener('reset', () => setTimeout(teks));
+  b.onclick = e => {
+    e.preventDefault();
+    const d = document.body.appendChild(document.createElement('dialog'));
+    d.innerHTML = `<p><b>${esc(judul)}</b></p><input type="search" name="kode" placeholder="Cari…" aria-label="Cari ${esc(judul)}"><div class="daftar" role="listbox"></div><p><button type="button" class="btn-s" data-x>Tutup</button></p>`;
+    const c = $('input', d), l = $('.daftar', d), tutup = () => { d.remove(); b.focus(); };
+    const isi = () => { l.innerHTML = [...sel.options].map((o, n) => [o, n]).filter(([o]) => o.text.toLowerCase().includes(c.value.toLowerCase())).slice(0, 300).map(([o, n]) => `<button type="button" role="option" data-n="${n}" aria-selected="${n === sel.selectedIndex}">${esc(o.text)}</button>`).join('') || '<p>Tidak ditemukan.</p>'; };
+    c.oninput = isi; c.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-n]', l)?.click(); } };
+    d.onclick = e => { const o = e.target.closest('[data-n]'); if (o) { sel.selectedIndex = +o.dataset.n; sel.dispatchEvent(new Event('input', {bubbles:true})); sel.dispatchEvent(new Event('change', {bubbles:true})); tutup(); } else if (e.target === d || e.target.closest('[data-x]')) tutup(); };
+    d.addEventListener('cancel', tutup); isi(); d.showModal(); c.focus();
+  };
+  sel.after(b); teks();
+}
+const pasangPilih = () => $$('select:not(.asli)').forEach(cariPilih);
+new MutationObserver(pasangPilih).observe(document.body, {childList:true, subtree:true}); pasangPilih();
 
 const pages = {
   login() {
@@ -4147,9 +4185,12 @@ const pages = {
     const [all, master] = await Promise.all([api('list'), api('master')]);
     const id = rid, i = all.findIndex(r => r.id === id), r = all[i] || {};
     const G = {dewey:'dewey', kategori:'kategori', jenis:'jenis', status:'status', formathal:'format_hal', jenistulisan:'jenis_tulisan', formatcetakan:'format_cetakan'};
+    const petugas = await api('petugas');
+    ['pengetik', 'penyalin'].forEach(k => { const lama = $('#f_' + k), s = document.createElement('select'); s.id = lama.id; s.className = lama.className; s.setAttribute('aria-label', k === 'pengetik' ? 'Pengetik' : 'Penyalin');
+      const l = ['', ...petugas.filter(p => p[k]).map(p => p.nama).sort()]; if (r[k] && !l.includes(r[k])) l.push(r[k]); s.innerHTML = opts(l.map(x => [x, x || '(belum dipilih)']), r[k] || ''); lama.replaceWith(s); });
     const fields = $$('#brailleForm [id^=f_]');
     if (edit) { $('#brailleForm').insertAdjacentHTML('beforebegin', '<div class="kartu" style="grid-auto-flow:row"><b>Impor dari Excel</b><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn-s" id="tmpl"><i class="bi bi-download"></i>Unduh template</button><label class="btn-p"><i class="bi bi-upload"></i>Unggah Excel<input id="fileXls" type="file" accept=".xlsx" style="position:absolute;opacity:0;width:1px"></label></div></div>'); on($('#tmpl'), template); $('#fileXls').onchange = e => run(async () => { const f = e.target.files[0]; e.target.value = ''; if (f) await unggah(f); }); }
-    fields.forEach(el => { const k = el.id.slice(2); if (G[k]) { const l = master.filter(m => m.grup === G[k] && m.status === 'Aktif').map(m => k === 'dewey' ? [m.kode, `${m.kode} ${m.nama}`] : [m.nama, m.nama]); if (r[k] && !l.some(x => x[0] === r[k])) l.push([r[k], r[k]]); el.innerHTML = opts(l, r[k]); } else el.value = r[k] || ''; el.disabled = !edit; });
+    fields.forEach(el => { const k = el.id.slice(2); if (G[k]) { const l = master.filter(m => m.grup === G[k] && m.status === 'Aktif').map(m => k === 'dewey' ? [m.kode, `${m.kode} ${m.nama}`] : [m.nama, m.nama]); if (r[k] && !l.some(x => x[0] === r[k])) l.push([r[k], r[k]]); el.innerHTML = opts(l, r[k]); } else if (k !== 'pengetik' && k !== 'penyalin') el.value = r[k] || ''; el.disabled = !edit; });
     $('#f_id').readOnly = true; hide($('#saveBanner'));
     $('#recordStatusBadge').textContent = r.id ? 'Rekam #' + r.id : 'Rekam Baru'; $('#recordCounter').textContent = r.id ? `Rekam ${i + 1} dari ${all.length}` : `${all.length} rekam`;
     const simpan = async () => { if (!edit) return; const d = Object.fromEntries(fields.map(el => [el.id.slice(2), el.value])); const s = await api('save', d); if (r.id) say('Data produksi disimpan.'); else location.href = '#form/' + s.id; };
@@ -4173,6 +4214,13 @@ const pages = {
     on($('#masterBody'), async e => { const d = e.target.dataset; if (d.e) { const m = all.find(x => x.grup === g && x.kode === d.e); ['kode','nama','status'].forEach(k => $('#m_' + k).value = m[k]); } else if (d.h && await tanya('Hapus opsi ini?')) { await api('masterRemove', {grup:g, kode:d.h}); all = await api('master'); draw(); } });
     on($('#addMasterForm'), async () => { await api('masterSave', {grup:g, kode:$('#m_kode').value, nama:$('#m_nama').value, status:$('#m_status').value}); all = await api('master'); $('#addMasterForm').reset(); draw(); say('Opsi disimpan.'); }, 'submit');
     $('#searchMaster').oninput = draw; draw();
+    $('main').insertAdjacentHTML('beforeend', `<section class="kartu"><h2><b><i class="bi bi-people"></i> Pengetik &amp; Penyalin</b></h2><form id="petugas" style="display:grid;gap:8px"><input type="hidden" name="id"><label>Nama<input type="text" name="nama" required></label><div style="display:flex;gap:16px;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="pengetik"> Pengetik</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="penyalin"> Penyalin</label></div><div style="display:flex;gap:8px"><button class="btn-p"><i class="bi bi-save"></i>Simpan</button><button type="reset" class="btn-s">Batal</button></div></form><input type="search" id="cariPetugas" placeholder="Cari nama…" aria-label="Cari pengetik atau penyalin"><div style="overflow-x:auto"><table style="width:100%"><thead><tr><th scope="col">Nama</th><th scope="col">Pengetik</th><th scope="col">Penyalin</th><th scope="col">Aksi</th></tr></thead><tbody id="isiPetugas"></tbody></table></div></section>`);
+    const f = $('#petugas'); let P = [];
+    const gambar = async () => { P = await api('petugas'); const q = $('#cariPetugas').value.toLowerCase(); $('#isiPetugas').innerHTML = rows(P.filter(p => p.nama.toLowerCase().includes(q)).map(p => [esc(p.nama), p.pengetik ? '✓' : '-', p.penyalin ? '✓' : '-', `<button type="button" class="btn-s" data-u="${esc(p.id)}">Ubah</button> <button type="button" class="btn-s" data-h="${esc(p.id)}">Hapus</button>`]), 4); };
+    on(f, async () => { await api('petugasSave', {id:f.elements.id.value, nama:f.elements.namedItem('nama').value, pengetik:f.pengetik.checked, penyalin:f.penyalin.checked}); f.reset(); f.elements.id.value = ''; await gambar(); say('Nama disimpan.'); }, 'submit');
+    f.addEventListener('reset', () => f.elements.id.value = '');
+    on($('#isiPetugas'), async e => { const d = e.target.dataset, p = P.find(x => x.id === (d.u || d.h)); if (!p) return; if (d.u) { f.elements.id.value = p.id; f.elements.namedItem('nama').value = p.nama; f.pengetik.checked = !!p.pengetik; f.penyalin.checked = !!p.penyalin; f.scrollIntoView(); } else if (await tanya(`Hapus ${p.nama} dari daftar? Data buku tidak berubah.`)) { await api('petugasRemove', {id:p.id}); await gambar(); } });
+    $('#cariPetugas').oninput = () => run(gambar); await gambar();
   },
   async laporan() {
     const master = await api('master'), [t, k, j] = $$('main select'), y = new Date().getFullYear(), some = (g, l) => opts([['', l], ...master.filter(m => m.grup === g).map(m => [m.nama, m.nama])]);
@@ -4254,21 +4302,17 @@ function pindah() {
   const j = isi.querySelector('header h1'), k = $('header h1'); if (j && k) k.parentElement.innerHTML = j.parentElement.innerHTML;
   $$('aside a[href]').forEach(a => { const b = isi.querySelector(`aside a[href="${a.getAttribute('href')}"]`); if (b) { a.className = b.className; a.getAttribute('href') === '#' + p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); } });
   byText('Pasang', 'main button').forEach(b => on(b, () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".')));
-  huruf(localStorage.getItem('font') || 100); scrollTo(0, 0); // navigasi bawah untuk jempol
-if (sesi) {
-  const item = [['katalog','bi-book','Katalog'], lapor && ['laporan','bi-bar-chart','Laporan'], edit && ['form','bi-plus-circle-fill','Input'], ['pengaturan','bi-gear','Atur']].filter(Boolean);
-  document.body.insertAdjacentHTML('beforeend', `<nav id="bawah" aria-label="Navigasi bawah">${item.map(([h, i, t]) => `<a href="#${h}"><i class="bi ${i}" aria-hidden="true"></i>${t}</a>`).join('')}<button type="button" id="lainnya"><i class="bi bi-list" aria-hidden="true"></i>Menu</button></nav>`);
-  const tanda = () => $$('#bawah a').forEach(a => location.hash.startsWith(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  addEventListener('hashchange', tanda); tanda();
-  $('#lainnya').onclick = e => { e.stopPropagation(); document.body.classList.toggle('buka-menu'); };
-}
-tampilkan();
+  huruf(localStorage.getItem('font') || 100); scrollTo(0, 0); tampilkan();
 }
 addEventListener('hashchange', pindah);
 // tombol titik tiga: laci menu di HP, ciutkan menu di layar lebar
 if (sesi && $('header')) {
-  $('header').insertAdjacentHTML('afterbegin', '<button type="button" class="btn-s" id="titik" aria-label="Buka atau ciutkan menu"><i class="bi bi-three-dots-vertical"></i></button>');
-  $('#titik').onclick = e => { e.stopPropagation(); document.body.classList.toggle(matchMedia('(max-width:767px)').matches ? 'buka-menu' : 'ringkas'); };
+  $('header').insertAdjacentHTML('afterbegin', '<button type="button" class="btn-s" id="titik" ><i class="bi"></i></button>');
+  const ringkas = v => { document.body.classList.toggle('ringkas', v); localStorage.setItem('ringkas', v ? '1' : '');
+    const t = $('#titik'); $('i', t).className = 'bi ' + (v ? 'bi-arrows-angle-expand' : 'bi-arrows-angle-contract'); t.title = v ? 'Lebarkan menu' : 'Ciutkan menu'; t.setAttribute('aria-label', t.title);
+    $$('aside nav a').forEach(x => { x.title = x.lastElementChild?.textContent.trim() || ''; x.setAttribute('aria-label', x.title); }); };
+  $('#titik').onclick = () => ringkas(!document.body.classList.contains('ringkas'));
+  ringkas(!!localStorage.getItem('ringkas'));
   addEventListener('click', e => { if (!e.target.closest('aside') || e.target.closest('aside a')) document.body.classList.remove('buka-menu'); });
   addEventListener('keydown', e => e.key === 'Escape' && document.body.classList.remove('buka-menu'));
 }
@@ -4281,6 +4325,14 @@ addEventListener('input', e => {
   const v = e.target.value;
   [v.length >= 8, /[A-Z]/.test(v), /[a-z]/.test(v), /\d/.test(v), /[^A-Za-z0-9]/.test(v)].forEach((ok, n) => { const li = $$('li', ul)[n]; if (li && li.classList.contains('ok') !== ok) { li.classList.toggle('ok', ok); li.firstElementChild.textContent = ok ? 'check_circle' : 'radio_button_unchecked'; } });
 });
+// navigasi bawah untuk jempol
+if (sesi) {
+  const item = [['katalog','bi-book','Katalog'], lapor && ['laporan','bi-bar-chart','Laporan'], edit && ['form','bi-plus-circle-fill','Input'], ['pengaturan','bi-gear','Atur']].filter(Boolean);
+  document.body.insertAdjacentHTML('beforeend', `<nav id="bawah" aria-label="Navigasi bawah">${item.map(([h, i, t]) => `<a href="#${h}"><i class="bi ${i}" aria-hidden="true"></i>${t}</a>`).join('')}<button type="button" id="lainnya"><i class="bi bi-list" aria-hidden="true"></i>Menu</button></nav>`);
+  const tanda = () => $$('#bawah a').forEach(a => location.hash.startsWith(a.getAttribute('href')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  addEventListener('hashchange', tanda); tanda();
+  $('#lainnya').onclick = e => { e.stopPropagation(); document.body.classList.toggle('buka-menu'); };
+}
 tampilkan();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
