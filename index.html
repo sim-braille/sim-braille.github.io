@@ -162,6 +162,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
     [hidden] { display: none !important; }
   </style>
+<style>
+input,select,textarea{font-size:16px!important}html{-webkit-text-size-adjust:100%;touch-action:manipulation}img,canvas{max-width:100%}main{min-width:0;overflow-x:auto}
+dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,420px);background:#fff;color:#172522}dialog::backdrop{background:#0009}
+.dark dialog,.dark dialog input,.dark dialog select{background:#162420;color:#eef3f1}
+.dark input,.dark select,.dark textarea,.dark option{background-color:#162420!important;color:#eef3f1!important}.dark ::placeholder{color:#a6b7b1!important}
+.dark header,.dark header *:not(#notifBadge),.dark #notifMenu *,.dark #profileMenu *{color:#fff!important}
+.dark main table,.dark main th,.dark main td,.dark main label{color:#eef3f1!important}.dark main th{background:#1a2b26!important}
+body:not(.siap)::after{content:"Memuat data…";position:fixed;inset:auto 0 45% 0;text-align:center;font-weight:700}
+.otp{position:relative;display:flex;justify-content:center;gap:10px}.otp span{width:38px;height:38px;border:2px solid #1E8A70;border-radius:50%;display:grid;place-items:center;font-weight:700}.otp input{position:absolute;inset:0;width:100%;opacity:0}.otp:focus-within{outline:3px solid #D6A84F}
+@media print{body.cetak-laporan *{visibility:hidden}body.cetak-laporan .cetak,body.cetak-laporan .cetak *{visibility:visible;color:#000!important}body.cetak-laporan .cetak{position:absolute;left:0;top:0;width:100%}}
+</style>
 </head>
 <body>
 <template id="p-login" data-class="bg-light-surface text-light-on-surface font-body">
@@ -3767,13 +3778,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </template>
 <script>
 // Tempel URL Web App Apps Script (berakhiran /exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbytl8FbYZKPDG8zJxHUPmVIURrWhmW_bACfqs5xyVoG_bMeeEujAwqy3NUuJIq9Svt4/exec';
+const API_URL = 'TEMPEL_URL_WEB_APP_DI_SINI';
 </script>
 <script>
 (() => {
 let [page, rid] = location.hash.slice(1).split('/');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const sesi = JSON.parse(sessionStorage.getItem('sesi') || 'null');
+const sesi = JSON.parse(localStorage.getItem('sesi') || 'null');
 if (!sesi) page = 'login'; else if (!document.getElementById('p-' + page) || page === 'login') page = 'katalog';
 const T = document.getElementById('p-' + page);
 document.body.className = T.dataset.class;
@@ -3786,17 +3797,52 @@ const ROLES = ['Administrator','Operator Pengetik','Korektor','Viewer'], admin =
 const H = sesi?.hak || [true, sesi?.role !== 'Viewer', admin, admin || sesi?.role === 'Operator Pengetik', admin], [, edit, mst, lapor] = H;
 const hide = (...e) => e.forEach(x => x && (x.style.display = 'none'));
 const byText = (t, sel = 'button,a') => $$(sel).filter(e => e.textContent.includes(t));
-const keluar = () => { if (sesi) fetch(API_URL, {method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action:'logout', token:sesi.token})}).catch(() => {}); sessionStorage.removeItem('sesi'); go('#login'); };
-function say(t, salah) {
-  let p = $('#toast'); if (!p) { p = document.body.appendChild(document.createElement('p')); p.id = 'toast'; p.setAttribute('role', 'status'); }
-  p.textContent = t; p.style.cssText = `position:fixed;right:16px;bottom:16px;z-index:99;max-width:90vw;padding:12px 16px;border-radius:12px;font-weight:600;background:${salah ? '#FEE2E2;color:#7F1D1D' : '#DCFCE7;color:#14532D'}`;
+const keluar = () => { sessionStorage.clear(); if (sesi) fetch(API_URL, {method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action:'logout', token:sesi.token})}).catch(() => {}); localStorage.removeItem('sesi'); go('#login'); };
+function say(t, salah, tetap) {
+  $('#toast')?.remove();
+  const d = document.body.appendChild(document.createElement('dialog')); d.id = 'toast';
+  d.setAttribute('aria-label', salah ? 'Kesalahan' : 'Informasi');
+  d.innerHTML = `<p role="alert"><b>${salah ? '⚠ Perlu diperiksa' : '✓ Berhasil'}</b><br>${esc(t)}</p><p style="text-align:right"><button ${BTN}>Tutup</button></p>`;
+  $('button', d).onclick = () => d.remove(); d.onclick = e => e.target === d && d.remove(); d.addEventListener('cancel', () => d.remove());
+  d.showModal(); if (!tetap) setTimeout(() => d.remove(), 3000);
 }
-async function api(action, data) {
+const tanya = t => new Promise(ya => {
+  const d = document.body.appendChild(document.createElement('dialog'));
+  d.innerHTML = `<p>${esc(t)}</p><p style="display:flex;gap:8px;justify-content:flex-end"><button ${BTN} value="">Batal</button><button ${BTN} value="ya">Ya, lanjutkan</button></p>`;
+  const tutup = v => { d.remove(); ya(v); };
+  d.onclick = e => { if (e.target === d) tutup(false); else if (e.target.tagName === 'BUTTON') tutup(!!e.target.value); }; d.addEventListener('cancel', () => tutup(false)); d.showModal();
+});
+// 6 bulatan; terkirim otomatis saat lengkap
+function kodeDialog(judul, rahasia, kirimKode) {
+  const d = document.body.appendChild(document.createElement('dialog'));
+  d.innerHTML = `<p><b>${esc(judul)}</b></p><div class="otp">${'<span></span>'.repeat(6)}<input name="kode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="${esc(judul)}, 6 angka"></div><p style="text-align:center"><button ${BTN}>Batal</button></p>`;
+  const i = $('input', d), isi = () => $$('.otp span', d).forEach((s, n) => s.textContent = i.value[n] ? (rahasia ? '●' : i.value[n]) : '');
+  i.oninput = async () => { i.value = i.value.replace(/\D/g, ''); isi(); if (i.value.length < 6) return; i.disabled = true;
+    try { await kirimKode(i.value); d.remove(); } catch (e) { i.value = ''; i.disabled = false; isi(); say(e.message, true); setTimeout(() => i.focus(), 3100); } };
+  $('button', d).onclick = () => { d.remove(); if (rahasia) keluar(); }; d.addEventListener('cancel', e => e.preventDefault()); d.showModal(); i.focus();
+}
+let minta;
+const mintaPin = () => minta ||= new Promise(ok => kodeDialog('Masukkan PIN Anda', true, async pin => { await kirim('pinCek', {pin}); sessionStorage.setItem('buka', '1'); minta = null; ok(); }));
+async function kirim(action, data) {
   let r;
   try { r = await (await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, data, token:sesi?.token})})).json(); }
   catch { throw new Error('Server tidak dapat dihubungi. Periksa koneksi, lalu coba lagi.'); }
+  if (!r.ok && r.error === 'PERLU_PIN') { await mintaPin(); return kirim(action, data); }
   if (!r.ok) { if (r.error === 'SESI_HABIS') keluar(); throw new Error(r.error); }
   return r.data;
+}
+// Cache klien: pindah menu tanpa memuat ulang data; dibuang setiap ada perubahan atau tombol Segarkan
+const bongkar = t => t.r.map(r => Object.fromEntries(t.h.map((k, i) => [k, r[i]])));
+let memuat;
+async function api(action, data) {
+  if (['list','master','info'].includes(action)) {
+    let c = JSON.parse(sessionStorage.getItem('boot') || 'null');
+    if (!c || Date.now() - c.t > 300000) { c = await (memuat ||= kirim('boot')); memuat = null; c.t ||= Date.now(); try { sessionStorage.setItem('boot', JSON.stringify(c)); } catch {} }
+    return action === 'info' ? c.info : bongkar(c[action]);
+  }
+  const hasil = await kirim(action, data);
+  if (!['login','otp','register','bantuan','users','report','pinCek'].includes(action)) sessionStorage.removeItem('boot');
+  return hasil;
 }
 const run = async f => { try { await f(); } catch (e) { say(e.message, true); } };
 const on = (el, f, ev = 'click') => el && el.addEventListener(ev, e => { e.preventDefault(); run(() => f(e)); });
@@ -3822,18 +3868,18 @@ if (!lapor) hide(...$$('aside a[href="#laporan"]'));
 byText('Pasang').forEach(b => on(b, () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".')));
 $$('span').filter(e => e.textContent.trim() === 'Petugas Katalog').forEach(e => e.textContent = sesi.nama);
 on($('#profileBtn'), () => buka($('#profileMenu')));
-[['Pagi','light'],['Malam','dark'],['Sistem','system']].forEach(([l, t]) => $$('#profileMenu button').filter(b => b.textContent.includes(l)).forEach(b => on(b, () => tema(t))));
+[['Pagi','light'],['Malam','dark'],['Sistem','system']].forEach(([l, t]) => $$('#profileMenu button').filter(b => b.textContent.includes(l)).forEach(b => on(b, async () => { tema(t); await api('pref', {tema:t, font:localStorage.getItem('font') || 100}); })));
 $$('#profileMenu button, #profileMenu a').filter(b => b.textContent.includes('Keluar')).forEach(b => on(b, keluar));
 const modal = $('#passwordEditModal'), tutup = () => buka(modal, false);
 on($('#btnEditPassword'), () => { buka(modal, true); $('#pw_current').focus(); });
 on($('#pwCloseBtn'), tutup); on($('#pwCancelBtn'), tutup);
-on($('#passwordEditForm'), async () => { if ($('#pw_new').value !== $('#pw_confirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('password', {lama:$('#pw_current').value, baru:$('#pw_new').value}); alert('Kata sandi diubah. Silakan masuk lagi.'); keluar(); }, 'submit');
+on($('#passwordEditForm'), async () => { if ($('#pw_new').value !== $('#pw_confirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('password', {lama:$('#pw_current').value, baru:$('#pw_new').value}); say('Kata sandi diubah. Silakan masuk lagi.'); setTimeout(keluar, 1500); }, 'submit');
 addEventListener('click', e => { const b = e.target.closest('button'); if (b && /password|sandi/i.test(b.getAttribute('aria-label') || '')) { const i = b.parentElement.querySelector('input'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; } });
 
 const prof = $('#profileEditModal'), shut = () => buka(prof, false);
 on($('#btnEditProfile'), () => { buka(prof, true); $('#pe_name').value = sesi.nama; $('#pe_email').value = sesi.email || ''; $('#pe_email').readOnly = true; hide($('#pe_unit')?.parentElement); });
 on($('#peCloseBtn'), shut); on($('#peCancelBtn'), shut);
-on($('#profileEditForm'), async () => { sesi.nama = $('#pe_name').value; await api('profile', {nama:sesi.nama}); sessionStorage.setItem('sesi', JSON.stringify(sesi)); location.reload(); }, 'submit');
+on($('#profileEditForm'), async () => { sesi.nama = $('#pe_name').value; await api('profile', {nama:sesi.nama}); localStorage.setItem('sesi', JSON.stringify(sesi)); location.reload(); }, 'submit');
 
 
 function dialog(judul, fields, tambahan, simpan) {
@@ -3887,7 +3933,7 @@ $('#avatarUploadInput')?.addEventListener('change', e => run(async () => {
 on($('#notifBtn'), () => buka($('#notifMenu')));
 if (sesi) run(async () => {
   const info = await api('info'); foto(info.avatar);
-  if (JSON.stringify(info.hak) !== JSON.stringify(sesi.hak)) { sesi.hak = info.hak; sessionStorage.setItem('sesi', JSON.stringify(sesi)); return location.reload(); }
+  if (JSON.stringify(info.hak) !== JSON.stringify(sesi.hak)) { sesi.hak = info.hak; localStorage.setItem('sesi', JSON.stringify(sesi)); return location.reload(); }
   const menu = $('#notifMenu'); if (!menu) return;
   if (!$('#notifList')) { while (menu.children.length > 1) menu.lastElementChild.remove(); menu.insertAdjacentHTML('beforeend', '<div id="notifList"></div>'); }
   on($('#markAllReadBtn'), () => hide($('#notifBadge')));
@@ -3900,17 +3946,36 @@ if (sesi) run(async () => {
 addEventListener('click', e => ['profile', 'notif'].forEach(n => { const m = $('#' + n + 'Menu'), t = $('#' + n + 'Btn'); if (m && !m.hidden && !t.contains(e.target) && (!m.contains(e.target) || e.target.closest('button,a'))) buka(m, false); }));
 addEventListener('keydown', e => { if (e.key === 'Escape') ['profileMenu','notifMenu','tourModal','passwordEditModal','profileEditModal'].forEach(i => buka($('#' + i), false)); });
 
+const huruf = f => { localStorage.setItem('font', f); const m = $('main'); if (m) m.style.zoom = f / 100; };
+huruf(localStorage.getItem('font') || 100);
+if (sesi) run(async () => {
+  await api('info'); const p = JSON.parse(sessionStorage.getItem('boot')).pref;
+  tema(p.tema); huruf(p.font);
+  if (p.adaPin && !sessionStorage.getItem('buka')) await mintaPin();
+  sessionStorage.setItem('buka', '1');
+});
+// kolom profil & sandi terkunci sampai tombol Ubah ditekan
+for (const id of ['profileEditForm', 'passwordEditForm']) {
+  const f = $('#' + id); if (!f) continue;
+  const kolom = () => $$('input, button[type=submit]', f), kunci = v => kolom().forEach(x => x.disabled = v);
+  f.insertAdjacentHTML('afterbegin', `<button type="button" ${BTN} data-ubah>Ubah</button>` + (id === 'passwordEditForm' ? '<label><input type="checkbox" data-lihat> Tampilkan kata sandi</label>' : ''));
+  $('[data-ubah]', f).onclick = () => kunci(false);
+  f.addEventListener('change', e => { if ('lihat' in e.target.dataset) $$('input:not([type=checkbox])', f).forEach(x => x.type = e.target.checked ? 'text' : 'password'); });
+  [$('#btnEditProfile'), $('#btnEditPassword')].forEach(b => b?.addEventListener('click', () => kunci(true)));
+}
+if (sesi) $('#pe_name')?.closest('form').insertAdjacentHTML('beforeend', `<p>Username: <b>${esc(sesi.email.split('@')[0])}</b></p>`);
+
 const pages = {
   login() {
     const TAB = [$('#tabLogin'), $('#tabRegister')];
     const tab = daftar => { pilih(TAB, TAB[+daftar]); buka($('#formLogin'), !(daftar)); buka($('#formRegister'), !(!daftar)); $('#tabLogin').setAttribute('aria-selected', !daftar); $('#tabRegister').setAttribute('aria-selected', daftar); };
     on($('#tabLogin'), () => tab(false)); on($('#tabRegister'), () => tab(true));
     $('#loginPw').value = ''; const user = $('#formLogin input:not([type=password]):not([type=checkbox])'); user.value = ''; user.id ||= 'loginEmail';
-    $('#regPwConfirm').closest('form').querySelector('[type=submit], button:last-of-type').insertAdjacentHTML('beforebegin', `<label class="block">Pengajuan Role<select id="regRole" class="w-full rounded border p-2 bg-transparent">${opts(ROLES.slice(1))}</select></label>`);
     hide($('#rememberMe').closest('label'));
     on($('#formLogin'), async () => { const {otp} = await api('login', {email:user.value, password:$('#loginPw').value});
-      const d = dialog('Kode OTP dikirim ke email Anda', [['kode','Kode 6 angka']], '', async v => { const s = await api('otp', {id:otp, kode:v.kode.trim()}); sessionStorage.setItem('sesi', JSON.stringify(s)); go('#katalog'); }); }, 'submit');
-    on($('#formRegister'), async () => { if ($('#regPw').value !== $('#regPwConfirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('register', {nama:$('#regName').value, email:$('#regEmail').value, password:$('#regPw').value, role:$('#regRole').value}); $('#formRegister').reset(); tab(false); say('Pendaftaran terkirim. Tunggu persetujuan Administrator.'); }, 'submit');
+      kodeDialog('Kode OTP dikirim ke email Anda', false, async kode => { const s = await api('otp', {id:otp, kode}); localStorage.setItem('sesi', JSON.stringify(s)); localStorage.setItem('tema', s.pref.tema); localStorage.setItem('font', s.pref.font); sessionStorage.setItem('buka', '1'); go('#katalog'); });
+    }, 'submit');
+    on($('#formRegister'), async () => { if ($('#regPw').value !== $('#regPwConfirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('register', {nama:$('#regName').value, email:$('#regEmail').value, password:$('#regPw').value}); $('#formRegister').reset(); tab(false); say('Pendaftaran terkirim. Tunggu persetujuan Administrator.'); }, 'submit');
   },
   async katalog() {
     const [all, master] = await Promise.all([api('list'), api('master')]);
@@ -3929,7 +3994,7 @@ const pages = {
       $('#catalogBody').innerHTML = rows(f.slice(hal * 10, hal * 10 + 10).map(r => [esc(r.nomor), `<b>${esc(r.judul)}</b><br><small>${esc(r.pengarang)}</small>`, esc(r.dewey), esc(r.kategori), `${num(r.halawas)} / ${num(r.halbrl)}`, esc(r.status), `<a ${BTN} href="#form/${encodeURIComponent(r.id)}" aria-label="Buka ${esc(r.judul)}">Buka</a>`]), 7);
       info.textContent = `${f.length} buku, halaman ${hal + 1} dari ${last + 1}`;
     };
-    ['searchCatalog','filterKategori','filterStatus'].forEach(i => $('#' + i).addEventListener('input', () => { hal = 0; draw(); }));
+    let tunda; ['searchCatalog','filterKategori','filterStatus'].forEach(i => $('#' + i).addEventListener('input', () => { clearTimeout(tunda); tunda = setTimeout(() => { hal = 0; draw(); }, 200); }));
     on(prev, () => { hal--; draw(); }); on(next, () => { hal++; draw(); }); [prev, next].forEach(b => b && (b.disabled = false)); draw();
     const bar = (v, max, l) => `<div style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;text-align:center"><span>${v}</span><div class="bg-light-primary dark:bg-dark-primary" style="height:${v / max * 75}%"></div><span>${l}</span></div>`;
     const month = Array(12).fill(0); all.forEach(r => r.tgljadi.startsWith(year) && month[+r.tgljadi.slice(5, 7) - 1]++);
@@ -3955,7 +4020,7 @@ const pages = {
     const simpan = async () => { if (!edit) return; const d = Object.fromEntries(fields.map(el => [el.id.slice(2), el.value])); const s = await api('save', d); if (r.id) say('Data produksi disimpan.'); else location.href = '#form/' + s.id; };
     on($('#btnSimpan'), simpan); on($('#brailleForm'), simpan, 'submit');
     on($('#btnTambah'), () => go('#form')); on($('#btnEdit'), () => $('#f_judul').focus()); on($('#btnBatal'), () => location.reload());
-    on($('#btnHapus'), async () => { if (confirm(`Hapus "${r.judul}"?`)) { await api('remove', {id:r.id}); go('#katalog'); } });
+    on($('#btnHapus'), async () => { if (await tanya(`Hapus "${r.judul}"?`)) { await api('remove', {id:r.id}); go('#katalog'); } });
     byText('Tutup Form').forEach(b => on(b, () => go('#katalog')));
     if (!edit) hide($('#btnSimpan'), $('#btnTambah'), $('#btnEdit'), $('#btnBatal')); if (!admin || !r.id) hide($('#btnHapus'));
     [['Awal', 0], ['Sebelum', i - 1], ['Sesudah', i < 0 ? -1 : i + 1], ['Akhir', all.length - 1]].forEach(([k, t]) => { const b = $('#nav' + k); b.disabled = !all[t] || t === i; on(b, () => location.href = '#form/' + all[t].id); });
@@ -3970,7 +4035,7 @@ const pages = {
       $('#masterBody').innerHTML = rows(all.filter(m => m.grup === g && `${m.kode} ${m.nama}`.toLowerCase().includes(q)).map(m => [esc(m.kode), esc(m.nama), books.filter(b => b[G[g][1]] === (g === 'dewey' ? m.kode : m.nama)).length + ' buku', esc(m.status), `<button ${BTN} data-e="${esc(m.kode)}">Ubah</button> <button ${BTN} data-h="${esc(m.kode)}">Hapus</button>`]), 5);
     };
     on($('#masterTabs'), e => { const b = e.target.closest('[data-g]'); if (b) { g = b.dataset.g; draw(); } });
-    on($('#masterBody'), async e => { const d = e.target.dataset; if (d.e) { const m = all.find(x => x.grup === g && x.kode === d.e); ['kode','nama','status'].forEach(k => $('#m_' + k).value = m[k]); } else if (d.h && confirm('Hapus opsi ini?')) { await api('masterRemove', {grup:g, kode:d.h}); all = await api('master'); draw(); } });
+    on($('#masterBody'), async e => { const d = e.target.dataset; if (d.e) { const m = all.find(x => x.grup === g && x.kode === d.e); ['kode','nama','status'].forEach(k => $('#m_' + k).value = m[k]); } else if (d.h && await tanya('Hapus opsi ini?')) { await api('masterRemove', {grup:g, kode:d.h}); all = await api('master'); draw(); } });
     on($('#addMasterForm'), async () => { await api('masterSave', {grup:g, kode:$('#m_kode').value, nama:$('#m_nama').value, status:$('#m_status').value}); all = await api('master'); $('#addMasterForm').reset(); draw(); say('Opsi disimpan.'); }, 'submit');
     $('#searchMaster').oninput = draw; draw();
   },
@@ -3987,7 +4052,7 @@ const pages = {
     const load = async () => { all = await api('report', {tahun:t.value}); draw(); };
     t.onchange = () => run(load); k.onchange = j.onchange = draw;
     const x = $('#btnExportExcel'); x.textContent = 'Unduh Excel (CSV)';
-    on(x, () => csv('laporan-braille.csv', [['Kategori','Jenis','Judul','Hal. Awas','Hal. Braille','Selesai'], ...f.map(r => [r.kategori, r.jenis, r.judul, r.halawas, r.halbrl, r.selesai])])); on($('#btnExportPdf'), () => print());
+    on(x, () => csv('laporan-braille.csv', [['Kategori','Jenis','Judul','Hal. Awas','Hal. Braille','Selesai'], ...f.map(r => [r.kategori, r.jenis, r.judul, r.halawas, r.halbrl, r.selesai])])); $('main tbody').closest('table').parentElement.classList.add('cetak'); on($('#btnExportPdf'), () => { document.body.classList.add('cetak-laporan'); print(); });
     await load();
   },
   async user() {
@@ -4001,14 +4066,19 @@ const pages = {
     const b = (u, s, l) => `<button ${BTN} data-e="${esc(u.email)}" data-s="${s}">${l}</button>`;
     const draw = async () => {
       const all = await api('users'), w = all.filter(u => u.status === 'Menunggu');
-      antre.innerHTML = `<h2 class="font-bold">Menunggu Persetujuan (${w.length})</h2>` + (w.map(u => `<p class="py-2">${esc(u.nama)}, ${esc(u.email)}, ${esc(u.role)} ${b(u, 'Aktif', 'ACC User')} ${b(u, 'Nonaktif', 'Tolak')}</p>`).join('') || '<p>Tidak ada permintaan.</p>');
+      antre.innerHTML = `<h2 class="font-bold">Menunggu Persetujuan (${w.length})</h2>` + (w.map(u => `<p class="py-2">${esc(u.nama)}, ${esc(u.email)} <select aria-label="Role untuk ${esc(u.nama)}" class="rounded border p-2">${opts(ROLES, 'Viewer')}</select> ${b(u, 'Aktif', 'ACC User')} ${b(u, 'Nonaktif', 'Tolak')}</p>`).join('') || '<p>Tidak ada permintaan.</p>');
       body.innerHTML = rows(all.filter(u => u.status !== 'Menunggu').map(u => [esc(u.nama), esc(u.email), `<select aria-label="Role ${esc(u.nama)}" data-e="${esc(u.email)}" class="rounded border p-2 bg-transparent">${opts(ROLES, u.role)}</select>`, esc(u.status), `${b(u, u.status === 'Aktif' ? 'Nonaktif' : 'Aktif', u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan')} <button ${BTN} data-e="${esc(u.email)}">Reset Password</button>`]), 5);
     };
-    on($('#panelUsers'), async e => { const d = e.target.closest('button')?.dataset; if (!d?.e) return; if (d.s) await api('userSet', {email:d.e, status:d.s}); else if (confirm('Reset kata sandi ' + d.e + '?')) return say(`Kata sandi sementara: ${await api('userReset', {email:d.e})}`); await draw(); });
+    on($('#panelUsers'), async e => { const d = e.target.closest('button')?.dataset; if (!d?.e) return; if (d.s) await api('userSet', {email:d.e, status:d.s, role:$('select', e.target.closest('p'))?.value}); else if (await tanya('Reset kata sandi ' + d.e + '?')) return say(`Kata sandi sementara: ${await api('userReset', {email:d.e})}`, false, true); await draw(); });
     body.addEventListener('change', e => run(async () => { await api('userSet', {email:e.target.dataset.e, role:e.target.value}); say('Role disimpan.'); }));
     await draw();
   },
-  pengaturan() { hide($('#btnConvertAllUppercase')?.closest('div'), $('#btnSaveSettings')); $$('main input[type=text], main input[type=url]').forEach(i => hide(i.closest('label') || i.parentElement)); }
+  pengaturan() {
+    $('main').insertAdjacentHTML('afterbegin', `<section class="rounded-md border p-4" style="display:grid;gap:12px"><h2><b>Akun dan Tampilan</b></h2><label>Ukuran huruf <select id="ukuran" class="rounded border p-2">${opts([['90','Kecil'],['100','Normal'],['115','Besar'],['130','Sangat besar']], localStorage.getItem('font') || '100')}</select></label><button ${BTN} id="ubahSandi">Ubah Kata Sandi</button><button ${BTN} id="aturPin">Atur PIN</button><button ${BTN} id="segar">Segarkan data</button></section>`);
+    $('#ukuran').onchange = e => run(async () => { huruf(e.target.value); await api('pref', {tema:localStorage.getItem('tema') || 'system', font:e.target.value}); });
+    on($('#ubahSandi'), () => $('#btnEditPassword').click());
+    on($('#aturPin'), () => { const d = dialog('Atur PIN', [['password','Kata sandi Anda','password'],['pin','PIN baru (6 angka)','password']], '', async v => { await api('pinSet', v); d.remove(); say('PIN disimpan.'); }); });
+    on($('#segar'), () => { sessionStorage.removeItem('boot'); location.reload(); }); hide($('#btnConvertAllUppercase')?.closest('div'), $('#btnSaveSettings')); $$('main input[type=text], main input[type=url]').forEach(i => hide(i.closest('label') || i.parentElement)); }
 };
 run(async () => { await pages[page](); document.body.classList.add('siap'); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
