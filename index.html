@@ -1,4 +1,6 @@
 <!DOCTYPE html><html lang="id"><head>
+<meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -3771,7 +3773,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbytl8FbYZKPDG8zJxHUPmVI
 (() => {
 let [page, rid] = location.hash.slice(1).split('/');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const sesi = JSON.parse(localStorage.getItem('sesi') || sessionStorage.getItem('sesi') || 'null');
+const sesi = JSON.parse(sessionStorage.getItem('sesi') || 'null');
 if (!sesi) page = 'login'; else if (!document.getElementById('p-' + page) || page === 'login') page = 'katalog';
 const T = document.getElementById('p-' + page);
 document.body.className = T.dataset.class;
@@ -3784,14 +3786,14 @@ const ROLES = ['Administrator','Operator Pengetik','Korektor','Viewer'], admin =
 const H = sesi?.hak || [true, sesi?.role !== 'Viewer', admin, admin || sesi?.role === 'Operator Pengetik', admin], [, edit, mst, lapor] = H;
 const hide = (...e) => e.forEach(x => x && (x.style.display = 'none'));
 const byText = (t, sel = 'button,a') => $$(sel).filter(e => e.textContent.includes(t));
-const keluar = () => { localStorage.removeItem('sesi'); sessionStorage.removeItem('sesi'); go('#login'); };
+const keluar = () => { if (sesi) fetch(API_URL, {method:'POST', keepalive:true, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action:'logout', token:sesi.token})}).catch(() => {}); sessionStorage.removeItem('sesi'); go('#login'); };
 function say(t, salah) {
   let p = $('#toast'); if (!p) { p = document.body.appendChild(document.createElement('p')); p.id = 'toast'; p.setAttribute('role', 'status'); }
   p.textContent = t; p.style.cssText = `position:fixed;right:16px;bottom:16px;z-index:99;max-width:90vw;padding:12px 16px;border-radius:12px;font-weight:600;background:${salah ? '#FEE2E2;color:#7F1D1D' : '#DCFCE7;color:#14532D'}`;
 }
 async function api(action, data) {
   let r;
-  try { r = await (await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({action, data, token:sesi?.token})})).json(); }
+  try { r = await (await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, data, token:sesi?.token})})).json(); }
   catch { throw new Error('Server tidak dapat dihubungi. Periksa koneksi, lalu coba lagi.'); }
   if (!r.ok) { if (r.error === 'SESI_HABIS') keluar(); throw new Error(r.error); }
   return r.data;
@@ -3805,7 +3807,10 @@ const val = (label, v) => { const e = $$('main span, main strong').find(x => !x.
 const card = t => $$('main h2, main h3').find(h => h.textContent.includes(t))?.closest('[class*="border"]');
 const csv = (name, data) => { const q = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeffsep=;\n' + data.map(r => r.map(q).join(';')).join('\n')], {type:'text/csv'})); a.download = name; a.click(); };
 let installer; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
-const tema = t => { localStorage.setItem('tema', t); document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)); };
+// pindahkan gaya "aktif" ke tombol yang dipilih (tombol pertama di mockup = aktif)
+const pilih = (l, el) => { if (l.length < 2 || !el) return; l.gaya ||= [l[0].className, l[1].className]; l.forEach(b => { b.className = l.gaya[b === el ? 0 : 1]; b.setAttribute('aria-pressed', b === el); }); };
+const TEMA = $$('#profileMenu .theme-btn');
+const tema = t => { pilih(TEMA, TEMA[['light','dark','system'].indexOf(t)]); localStorage.setItem('tema', t); document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)); };
 tema(localStorage.getItem('tema') || 'system');
 // HURUF KAPITAL, kecuali email, username, sandi, kode master, tautan KEBI
 addEventListener('input', e => { const el = e.target; if (e.isComposing || !el.matches('input[type=text],input[type=search],input:not([type]),textarea') || /mail|user|sandi|pass|pw|login|kode|kebi|endpoint/i.test(el.id + el.name)) return; const a = el.selectionStart, b = el.selectionEnd, up = el.value.toUpperCase(); if (up !== el.value) { el.value = up; el.setSelectionRange(a, b); } }, true);
@@ -3828,7 +3833,7 @@ addEventListener('click', e => { const b = e.target.closest('button'); if (b && 
 const prof = $('#profileEditModal'), shut = () => buka(prof, false);
 on($('#btnEditProfile'), () => { buka(prof, true); $('#pe_name').value = sesi.nama; $('#pe_email').value = sesi.email || ''; $('#pe_email').readOnly = true; hide($('#pe_unit')?.parentElement); });
 on($('#peCloseBtn'), shut); on($('#peCancelBtn'), shut);
-on($('#profileEditForm'), async () => { sesi.nama = $('#pe_name').value; await api('profile', {nama:sesi.nama}); (localStorage.getItem('sesi') ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(sesi)); location.reload(); }, 'submit');
+on($('#profileEditForm'), async () => { sesi.nama = $('#pe_name').value; await api('profile', {nama:sesi.nama}); sessionStorage.setItem('sesi', JSON.stringify(sesi)); location.reload(); }, 'submit');
 
 
 function dialog(judul, fields, tambahan, simpan) {
@@ -3844,11 +3849,35 @@ let WA = '';
 $$('#btnHelpDeskWa').forEach(b => on(b, () => WA ? open('https://wa.me/' + WA.replace(/\D/g, ''), '_blank') : say('Nomor Help Desk belum diisi Administrator.', true)));
 on($('#closeHelpDeskBtn'), () => hide($('#helpDeskWidget')));
 run(async () => { WA = (await api('bantuan')).wa; });
-const LANGKAH = [['Daftar Katalog','Cari dan saring buku, lihat grafik dan rekap pengetik.'],['Form Produksi','Tambah atau ubah data buku lalu tekan Simpan.'],['Master Data','Kelola pilihan dropdown.'],['Laporan','Unduh rekap CSV atau cetak PDF.'],['Profil','Ubah nama, foto, kata sandi, dan tema.']];
-let step = 0;
-const tur = () => { buka($('#tourModal'), true); $('#tourStepBadge').textContent = `Langkah ${step + 1} dari 5`; $('#tourTitle').textContent = LANGKAH[step][0]; $('#tourBody').textContent = LANGKAH[step][1]; $('#tourNextBtn') && ($('#tourNextBtn').textContent = step === 4 ? 'Selesai' : 'Lanjut'); };
-const tutupTur = () => buka($('#tourModal'), false);
-on($('#btnStartTour'), () => { step = 0; tur(); }); on($('#tourCloseBtn'), tutupTur); on($('#tourPrevBtn'), () => { if (step) step--; tur(); }); on($('#tourNextBtn'), () => { if (step === 4) return tutupTur(); step++; tur(); });
+// Tur dengan sorotan per bagian
+const KET = [['#menu','Menu utama','Pindah antar halaman aplikasi.'],['#notifBtn','Notifikasi','Persetujuan akun dan buku yang perlu dikoreksi.'],['#profileBtn','Profil','Nama, foto, kata sandi, tema, dan keluar.']];
+function tur() {
+  const nama = e => e.querySelector('h1,h2,h3,label,th')?.textContent.trim().slice(0, 40) || 'Bagian halaman';
+  const L = [...KET.map(([s, j, k]) => [$(s), j, k]), ...[...$('main').children].map(e => [e, nama(e), e.querySelector('form') ? 'Isi atau saring data di bagian ini.' : e.querySelector('table') ? 'Daftar data ditampilkan di sini.' : 'Ringkasan dan aksi halaman ini.'])].filter(([e]) => e && e.offsetWidth && e.offsetHeight);
+  if (!L.length) return;
+  const awal = document.activeElement, sorot = document.body.appendChild(document.createElement('div')), d = document.body.appendChild(document.createElement('dialog'));
+  sorot.style.cssText = 'position:fixed;z-index:90;pointer-events:none;border:3px solid #D6A84F;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.65)';
+  d.style.cssText = 'position:fixed;z-index:91;margin:0;border:0;border-radius:16px;padding:16px;width:min(92vw,340px);color:#172522;background:#fff';
+  d.setAttribute('aria-labelledby', 'tj');
+  let n = 0;
+  const letak = () => {
+    const r = L[n][0].getBoundingClientRect(), t = Math.max(4, r.top - 6), b = Math.min(innerHeight - 4, r.bottom + 6);
+    Object.assign(sorot.style, {top:t + 'px', left:Math.max(2, r.left - 6) + 'px', width:Math.min(innerWidth - 4, r.width + 12) + 'px', height:(b - t) + 'px'});
+    const bawah = innerHeight - b > d.offsetHeight + 16;
+    d.style.top = (bawah ? b + 12 : Math.max(8, t - d.offsetHeight - 12)) + 'px';
+    d.style.left = Math.max(8, Math.min(r.left, innerWidth - d.offsetWidth - 8)) + 'px';
+  };
+  const tutup = () => { d.remove(); sorot.remove(); removeEventListener('resize', letak); removeEventListener('scroll', letak, true); awal?.focus(); };
+  const tampil = () => {
+    d.innerHTML = `<small>Langkah ${n + 1} dari ${L.length}</small><h2 id="tj"><b>${esc(L[n][1])}</b></h2><p>${esc(L[n][2])}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button ${BTN} data-a="x">Lewati</button>${n ? `<button ${BTN} data-a="-1">Kembali</button>` : ''}<button ${BTN} data-a="1" style="background:#123C35;color:#fff">${n === L.length - 1 ? 'Selesai' : 'Lanjut'}</button></div>`;
+    L[n][0].scrollIntoView({block:'center'}); letak(); $('[data-a="1"]', d).focus();
+  };
+  d.onclick = e => { const a = e.target.dataset.a; if (!a) return; if (a === 'x' || (n += +a) >= L.length) return tutup(); tampil(); };
+  d.addEventListener('cancel', tutup);
+  addEventListener('resize', letak); addEventListener('scroll', letak, true);
+  d.showModal(); tampil();
+}
+on($('#btnStartTour'), () => { buka($('#profileMenu'), false); tur(); });
 const foto = src => { const c = $('#profileAvatarCircle'); if (c && src) c.innerHTML = `<img src="${esc(src)}" alt="" style="width:100%;height:100%;border-radius:99px;object-fit:cover">`; };
 $('#avatarUploadInput')?.addEventListener('change', e => run(async () => {
   const bmp = await createImageBitmap(e.target.files[0]), c = document.createElement('canvas'), m = Math.min(bmp.width, bmp.height); c.width = c.height = 128;
@@ -3858,7 +3887,7 @@ $('#avatarUploadInput')?.addEventListener('change', e => run(async () => {
 on($('#notifBtn'), () => buka($('#notifMenu')));
 if (sesi) run(async () => {
   const info = await api('info'); foto(info.avatar);
-  if (JSON.stringify(info.hak) !== JSON.stringify(sesi.hak)) { sesi.hak = info.hak; (localStorage.getItem('sesi') ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(sesi)); return location.reload(); }
+  if (JSON.stringify(info.hak) !== JSON.stringify(sesi.hak)) { sesi.hak = info.hak; sessionStorage.setItem('sesi', JSON.stringify(sesi)); return location.reload(); }
   const menu = $('#notifMenu'); if (!menu) return;
   if (!$('#notifList')) { while (menu.children.length > 1) menu.lastElementChild.remove(); menu.insertAdjacentHTML('beforeend', '<div id="notifList"></div>'); }
   on($('#markAllReadBtn'), () => hide($('#notifBadge')));
@@ -3873,11 +3902,14 @@ addEventListener('keydown', e => { if (e.key === 'Escape') ['profileMenu','notif
 
 const pages = {
   login() {
-    const tab = daftar => { buka($('#formLogin'), !(daftar)); buka($('#formRegister'), !(!daftar)); $('#tabLogin').setAttribute('aria-selected', !daftar); $('#tabRegister').setAttribute('aria-selected', daftar); };
+    const TAB = [$('#tabLogin'), $('#tabRegister')];
+    const tab = daftar => { pilih(TAB, TAB[+daftar]); buka($('#formLogin'), !(daftar)); buka($('#formRegister'), !(!daftar)); $('#tabLogin').setAttribute('aria-selected', !daftar); $('#tabRegister').setAttribute('aria-selected', daftar); };
     on($('#tabLogin'), () => tab(false)); on($('#tabRegister'), () => tab(true));
     $('#loginPw').value = ''; const user = $('#formLogin input:not([type=password]):not([type=checkbox])'); user.value = ''; user.id ||= 'loginEmail';
     $('#regPwConfirm').closest('form').querySelector('[type=submit], button:last-of-type').insertAdjacentHTML('beforebegin', `<label class="block">Pengajuan Role<select id="regRole" class="w-full rounded border p-2 bg-transparent">${opts(ROLES.slice(1))}</select></label>`);
-    on($('#formLogin'), async () => { const s = await api('login', {email:user.value, password:$('#loginPw').value}); ($('#rememberMe').checked ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(s)); go('#katalog'); }, 'submit');
+    hide($('#rememberMe').closest('label'));
+    on($('#formLogin'), async () => { const {otp} = await api('login', {email:user.value, password:$('#loginPw').value});
+      const d = dialog('Kode OTP dikirim ke email Anda', [['kode','Kode 6 angka']], '', async v => { const s = await api('otp', {id:otp, kode:v.kode.trim()}); sessionStorage.setItem('sesi', JSON.stringify(s)); go('#katalog'); }); }, 'submit');
     on($('#formRegister'), async () => { if ($('#regPw').value !== $('#regPwConfirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('register', {nama:$('#regName').value, email:$('#regEmail').value, password:$('#regPw').value, role:$('#regRole').value}); $('#formRegister').reset(); tab(false); say('Pendaftaran terkirim. Tunggu persetujuan Administrator.'); }, 'submit');
   },
   async katalog() {
@@ -3885,7 +3917,8 @@ const pages = {
     const n = (...s) => all.filter(r => s.includes(r.status)).length, names = (g, l) => opts([['', l], ...master.filter(m => m.grup === g).map(m => [m.nama, m.nama])]);
     const year = String(new Date().getFullYear());
     val('Total Judul Terdaftar', num(all.length) + ' Judul'); val('Selesai Cetak', num(n('Selesai'))); val('Proses Ketik', num(n('Proses Ketik','Koreksi'))); val('Total Halaman Braille', num(all.reduce((a, r) => a + (+r.halbrl || 0), 0)));
-    if (!edit) hide(...$$('main a[href="#form"]')); if (!mst) hide(...$$('main a[href="#master"]')); if (!admin) hide(...$$('main a[href="#user"]')); if (!lapor) hide(...$$('main a[href="#laporan"]'));
+    $$('main a[href="#form"]').slice(edit ? 1 : 0).forEach(a => hide(a)); // satu tombol ke Form saja
+    if (!mst) hide(...$$('main a[href="#master"]')); if (!admin) hide(...$$('main a[href="#user"]')); if (!lapor) hide(...$$('main a[href="#laporan"]'));
     $('#filterKategori').innerHTML = $('#chartFilterKategori').innerHTML = names('kategori', 'Semua Kategori'); $('#filterStatus').innerHTML = names('status', 'Semua Status'); $('#chartFilterJenis').innerHTML = names('jenis', 'Semua Jenis');
     let hal = 0;
     const info = $('#catalogCountInfo'), prev = byText('Sebelumnya', 'main button')[0], next = byText('Berikutnya', 'main button')[0];
@@ -3958,7 +3991,8 @@ const pages = {
     await load();
   },
   async user() {
-    const tab = rbac => { buka($('#panelUsers'), !(rbac)); buka($('#panelRbac'), !(!rbac)); };
+    const TAB = [$('#tabUsers'), $('#tabRbac')];
+    const tab = rbac => { pilih(TAB, TAB[+rbac]); buka($('#panelUsers'), !(rbac)); buka($('#panelRbac'), !(!rbac)); };
     on($('#tabUsers'), () => tab(false)); on($('#tabRbac'), () => tab(true)); const boks = $$('#panelRbac tbody input'), M = (await api('info')).matrix;
     boks.forEach((c, n) => { c.checked = M[n % 4][Math.floor(n / 4)]; c.disabled = n % 4 === 0 || n >= 16 || n < 4; });
     on($('#btnSaveRbac'), async () => { await api('rbacSave', {matrix:[0,1,2,3].map(r => [0,1,2,3,4].map(p => boks[p * 4 + r].checked))}); say('Hak akses disimpan.'); });
