@@ -205,9 +205,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <input id="rememberMe" type="checkbox" checked class="rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
             <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Ingat saya</span>
           </label>
-          <a href="#katalog" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
             <span data-design-text-token="label-lg">Masuk ke Sistem</span>
-          </a>
+          </button>
         </form>
 
         <!-- Form Daftar Akun Baru (4 Input + Syarat Kata Sandi) -->
@@ -3777,11 +3777,14 @@ const T = document.getElementById('p-' + page);
 document.body.className = T.dataset.class;
 document.body.appendChild(T.content.cloneNode(true));
 addEventListener('hashchange', () => location.reload());
+const go = h => location.hash === h ? location.reload() : (location.hash = h);
+const buka = (el, v) => { if (!el) return; v ??= el.hidden || el.classList.contains('hidden'); el.hidden = !v; el.classList.toggle('hidden', !v); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), num = n => (+n || 0).toLocaleString('id-ID');
-const ROLES = ['Administrator','Operator Pengetik','Korektor','Viewer'], admin = sesi?.role === 'Administrator', edit = sesi?.role !== 'Viewer', lapor = admin || sesi?.role === 'Operator Pengetik';
+const ROLES = ['Administrator','Operator Pengetik','Korektor','Viewer'], admin = sesi?.role === 'Administrator';
+const H = sesi?.hak || [true, sesi?.role !== 'Viewer', admin, admin || sesi?.role === 'Operator Pengetik', admin], [, edit, mst, lapor] = H;
 const hide = (...e) => e.forEach(x => x && (x.style.display = 'none'));
 const byText = (t, sel = 'button,a') => $$(sel).filter(e => e.textContent.includes(t));
-const keluar = () => { localStorage.removeItem('sesi'); sessionStorage.removeItem('sesi'); location.hash = '#login'; };
+const keluar = () => { localStorage.removeItem('sesi'); sessionStorage.removeItem('sesi'); go('#login'); };
 function say(t, salah) {
   let p = $('#toast'); if (!p) { p = document.body.appendChild(document.createElement('p')); p.id = 'toast'; p.setAttribute('role', 'status'); }
   p.textContent = t; p.style.cssText = `position:fixed;right:16px;bottom:16px;z-index:99;max-width:90vw;padding:12px 16px;border-radius:12px;font-weight:600;background:${salah ? '#FEE2E2;color:#7F1D1D' : '#DCFCE7;color:#14532D'}`;
@@ -3808,32 +3811,73 @@ tema(localStorage.getItem('tema') || 'system');
 addEventListener('input', e => { const el = e.target; if (e.isComposing || !el.matches('input[type=text],input[type=search],input:not([type]),textarea') || /mail|user|sandi|pass|pw|login|kode|kebi|endpoint/i.test(el.id + el.name)) return; const a = el.selectionStart, b = el.selectionEnd, up = el.value.toUpperCase(); if (up !== el.value) { el.value = up; el.setSelectionRange(a, b); } }, true);
 
 // kerangka bersama; fitur tanpa backend disembunyikan
-hide($('#notifBtn'), $('#helpDeskWidget'), $('#btnStartTour'), $('#avatarUploadInput')?.closest('label'), ...byText('Help Desk'), ...byText('Unggah Avatar', 'button,label'));
-if (!admin) hide(...$$('aside a[href="#master"],aside a[href="#user"]'));
+
+if (!mst) hide(...$$('aside a[href="#master"]')); if (!admin) hide(...$$('aside a[href="#user"]'));
 if (!lapor) hide(...$$('aside a[href="#laporan"]'));
 byText('Pasang').forEach(b => on(b, () => installer ? installer.prompt() : say('Buka menu browser, lalu pilih "Instal aplikasi".')));
 $$('span').filter(e => e.textContent.trim() === 'Petugas Katalog').forEach(e => e.textContent = sesi.nama);
-on($('#profileBtn'), () => $('#profileMenu').classList.toggle('hidden'));
+on($('#profileBtn'), () => buka($('#profileMenu')));
 [['Pagi','light'],['Malam','dark'],['Sistem','system']].forEach(([l, t]) => $$('#profileMenu button').filter(b => b.textContent.includes(l)).forEach(b => on(b, () => tema(t))));
 $$('#profileMenu button, #profileMenu a').filter(b => b.textContent.includes('Keluar')).forEach(b => on(b, keluar));
-const modal = $('#passwordEditModal'), tutup = () => modal.classList.add('hidden');
-on($('#btnEditPassword'), () => { modal.classList.remove('hidden'); $('#pw_current').focus(); });
+const modal = $('#passwordEditModal'), tutup = () => buka(modal, false);
+on($('#btnEditPassword'), () => { buka(modal, true); $('#pw_current').focus(); });
 on($('#pwCloseBtn'), tutup); on($('#pwCancelBtn'), tutup);
 on($('#passwordEditForm'), async () => { if ($('#pw_new').value !== $('#pw_confirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('password', {lama:$('#pw_current').value, baru:$('#pw_new').value}); alert('Kata sandi diubah. Silakan masuk lagi.'); keluar(); }, 'submit');
 addEventListener('click', e => { const b = e.target.closest('button'); if (b && /password|sandi/i.test(b.getAttribute('aria-label') || '')) { const i = b.parentElement.querySelector('input'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; } });
 
-const prof = $('#profileEditModal'), shut = () => prof.classList.add('hidden');
-on($('#btnEditProfile'), () => { prof.classList.remove('hidden'); $('#pe_name').value = sesi.nama; $('#pe_email').value = sesi.email || ''; $('#pe_email').readOnly = true; hide($('#pe_unit')?.parentElement); });
+const prof = $('#profileEditModal'), shut = () => buka(prof, false);
+on($('#btnEditProfile'), () => { buka(prof, true); $('#pe_name').value = sesi.nama; $('#pe_email').value = sesi.email || ''; $('#pe_email').readOnly = true; hide($('#pe_unit')?.parentElement); });
 on($('#peCloseBtn'), shut); on($('#peCancelBtn'), shut);
 on($('#profileEditForm'), async () => { sesi.nama = $('#pe_name').value; await api('profile', {nama:sesi.nama}); (localStorage.getItem('sesi') ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(sesi)); location.reload(); }, 'submit');
 
+
+function dialog(judul, fields, tambahan, simpan) {
+  const d = document.body.appendChild(document.createElement('dialog'));
+  d.style.cssText = 'padding:24px;border-radius:16px;width:min(92vw,420px);color:#172522';
+  d.setAttribute('aria-label', judul);
+  d.innerHTML = `<form style="display:grid;gap:12px"><h2><b>${judul}</b></h2>${fields.map(([n, l, t]) => `<label>${l}<input name="${n}" type="${t || 'text'}" required style="width:100%"></label>`).join('')}${tambahan}<button type="submit" ${BTN}>Simpan</button><button type="button" ${BTN}>Batal</button></form>`;
+  $('button[type=button]', d).onclick = () => d.remove();
+  on($('form', d), () => simpan(Object.fromEntries(new FormData($('form', d)))), 'submit');
+  d.showModal(); return d;
+}
+let WA = '';
+$$('#btnHelpDeskWa').forEach(b => on(b, () => WA ? open('https://wa.me/' + WA.replace(/\D/g, ''), '_blank') : say('Nomor Help Desk belum diisi Administrator.', true)));
+on($('#closeHelpDeskBtn'), () => hide($('#helpDeskWidget')));
+run(async () => { WA = (await api('bantuan')).wa; });
+const LANGKAH = [['Daftar Katalog','Cari dan saring buku, lihat grafik dan rekap pengetik.'],['Form Produksi','Tambah atau ubah data buku lalu tekan Simpan.'],['Master Data','Kelola pilihan dropdown.'],['Laporan','Unduh rekap CSV atau cetak PDF.'],['Profil','Ubah nama, foto, kata sandi, dan tema.']];
+let step = 0;
+const tur = () => { buka($('#tourModal'), true); $('#tourStepBadge').textContent = `Langkah ${step + 1} dari 5`; $('#tourTitle').textContent = LANGKAH[step][0]; $('#tourBody').textContent = LANGKAH[step][1]; $('#tourNextBtn') && ($('#tourNextBtn').textContent = step === 4 ? 'Selesai' : 'Lanjut'); };
+const tutupTur = () => buka($('#tourModal'), false);
+on($('#btnStartTour'), () => { step = 0; tur(); }); on($('#tourCloseBtn'), tutupTur); on($('#tourPrevBtn'), () => { if (step) step--; tur(); }); on($('#tourNextBtn'), () => { if (step === 4) return tutupTur(); step++; tur(); });
+const foto = src => { const c = $('#profileAvatarCircle'); if (c && src) c.innerHTML = `<img src="${esc(src)}" alt="" style="width:100%;height:100%;border-radius:99px;object-fit:cover">`; };
+$('#avatarUploadInput')?.addEventListener('change', e => run(async () => {
+  const bmp = await createImageBitmap(e.target.files[0]), c = document.createElement('canvas'), m = Math.min(bmp.width, bmp.height); c.width = c.height = 128;
+  c.getContext('2d').drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, 128, 128);
+  const data = c.toDataURL('image/jpeg', 0.8); await api('avatarSet', {data}); foto(data); say('Foto profil disimpan.');
+}));
+on($('#notifBtn'), () => buka($('#notifMenu')));
+if (sesi) run(async () => {
+  const info = await api('info'); foto(info.avatar);
+  if (JSON.stringify(info.hak) !== JSON.stringify(sesi.hak)) { sesi.hak = info.hak; (localStorage.getItem('sesi') ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(sesi)); return location.reload(); }
+  const menu = $('#notifMenu'); if (!menu) return;
+  if (!$('#notifList')) { while (menu.children.length > 1) menu.lastElementChild.remove(); menu.insertAdjacentHTML('beforeend', '<div id="notifList"></div>'); }
+  on($('#markAllReadBtn'), () => hide($('#notifBadge')));
+  const n = [...(admin ? (await api('users')).filter(u => u.status === 'Menunggu').map(u => ['#user', `${u.nama} menunggu persetujuan`]) : []), ...(await api('list')).filter(r => r.status === 'Koreksi').map(r => ['#form/' + r.id, `${r.judul} perlu dikoreksi`])];
+  $('#notifBadge').textContent = n.length;
+  $('#notifList').innerHTML = n.map(([h, t]) => `<a href="${esc(h)}" style="display:block;padding:8px">${esc(t)}</a>`).join('') || '<p style="padding:8px">Tidak ada notifikasi.</p>';
+});
+
+// tutup menu setelah dipakai atau saat klik di luar
+addEventListener('click', e => ['profile', 'notif'].forEach(n => { const m = $('#' + n + 'Menu'), t = $('#' + n + 'Btn'); if (m && !m.hidden && !t.contains(e.target) && (!m.contains(e.target) || e.target.closest('button,a'))) buka(m, false); }));
+addEventListener('keydown', e => { if (e.key === 'Escape') ['profileMenu','notifMenu','tourModal','passwordEditModal','profileEditModal'].forEach(i => buka($('#' + i), false)); });
+
 const pages = {
   login() {
-    const tab = daftar => { $('#formLogin').classList.toggle('hidden', daftar); $('#formRegister').classList.toggle('hidden', !daftar); $('#tabLogin').setAttribute('aria-selected', !daftar); $('#tabRegister').setAttribute('aria-selected', daftar); };
+    const tab = daftar => { buka($('#formLogin'), !(daftar)); buka($('#formRegister'), !(!daftar)); $('#tabLogin').setAttribute('aria-selected', !daftar); $('#tabRegister').setAttribute('aria-selected', daftar); };
     on($('#tabLogin'), () => tab(false)); on($('#tabRegister'), () => tab(true));
     $('#loginPw').value = ''; const user = $('#formLogin input:not([type=password]):not([type=checkbox])'); user.value = ''; user.id ||= 'loginEmail';
     $('#regPwConfirm').closest('form').querySelector('[type=submit], button:last-of-type').insertAdjacentHTML('beforebegin', `<label class="block">Pengajuan Role<select id="regRole" class="w-full rounded border p-2 bg-transparent">${opts(ROLES.slice(1))}</select></label>`);
-    on($('#formLogin'), async () => { const s = await api('login', {email:user.value, password:$('#loginPw').value}); ($('#rememberMe').checked ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(s)); location.href = '#katalog'; }, 'submit');
+    on($('#formLogin'), async () => { const s = await api('login', {email:user.value, password:$('#loginPw').value}); ($('#rememberMe').checked ? localStorage : sessionStorage).setItem('sesi', JSON.stringify(s)); go('#katalog'); }, 'submit');
     on($('#formRegister'), async () => { if ($('#regPw').value !== $('#regPwConfirm').value) throw new Error('Konfirmasi kata sandi belum cocok.'); await api('register', {nama:$('#regName').value, email:$('#regEmail').value, password:$('#regPw').value, role:$('#regRole').value}); $('#formRegister').reset(); tab(false); say('Pendaftaran terkirim. Tunggu persetujuan Administrator.'); }, 'submit');
   },
   async katalog() {
@@ -3841,7 +3885,7 @@ const pages = {
     const n = (...s) => all.filter(r => s.includes(r.status)).length, names = (g, l) => opts([['', l], ...master.filter(m => m.grup === g).map(m => [m.nama, m.nama])]);
     const year = String(new Date().getFullYear());
     val('Total Judul Terdaftar', num(all.length) + ' Judul'); val('Selesai Cetak', num(n('Selesai'))); val('Proses Ketik', num(n('Proses Ketik','Koreksi'))); val('Total Halaman Braille', num(all.reduce((a, r) => a + (+r.halbrl || 0), 0)));
-    if (!edit) hide(...$$('main a[href="#form"]')); if (!admin) hide(...$$('main a[href="#master"],main a[href="#user"]')); if (!lapor) hide(...$$('main a[href="#laporan"]'));
+    if (!edit) hide(...$$('main a[href="#form"]')); if (!mst) hide(...$$('main a[href="#master"]')); if (!admin) hide(...$$('main a[href="#user"]')); if (!lapor) hide(...$$('main a[href="#laporan"]'));
     $('#filterKategori').innerHTML = $('#chartFilterKategori').innerHTML = names('kategori', 'Semua Kategori'); $('#filterStatus').innerHTML = names('status', 'Semua Status'); $('#chartFilterJenis').innerHTML = names('jenis', 'Semua Jenis');
     let hal = 0;
     const info = $('#catalogCountInfo'), prev = byText('Sebelumnya', 'main button')[0], next = byText('Berikutnya', 'main button')[0];
@@ -3877,9 +3921,9 @@ const pages = {
     $('#recordStatusBadge').textContent = r.id ? 'Rekam #' + r.id : 'Rekam Baru'; $('#recordCounter').textContent = r.id ? `Rekam ${i + 1} dari ${all.length}` : `${all.length} rekam`;
     const simpan = async () => { if (!edit) return; const d = Object.fromEntries(fields.map(el => [el.id.slice(2), el.value])); const s = await api('save', d); if (r.id) say('Data produksi disimpan.'); else location.href = '#form/' + s.id; };
     on($('#btnSimpan'), simpan); on($('#brailleForm'), simpan, 'submit');
-    on($('#btnTambah'), () => location.href = '#form'); on($('#btnEdit'), () => $('#f_judul').focus()); on($('#btnBatal'), () => location.reload());
-    on($('#btnHapus'), async () => { if (confirm(`Hapus "${r.judul}"?`)) { await api('remove', {id:r.id}); location.href = '#katalog'; } });
-    byText('Tutup Form').forEach(b => on(b, () => location.href = '#katalog'));
+    on($('#btnTambah'), () => go('#form')); on($('#btnEdit'), () => $('#f_judul').focus()); on($('#btnBatal'), () => location.reload());
+    on($('#btnHapus'), async () => { if (confirm(`Hapus "${r.judul}"?`)) { await api('remove', {id:r.id}); go('#katalog'); } });
+    byText('Tutup Form').forEach(b => on(b, () => go('#katalog')));
     if (!edit) hide($('#btnSimpan'), $('#btnTambah'), $('#btnEdit'), $('#btnBatal')); if (!admin || !r.id) hide($('#btnHapus'));
     [['Awal', 0], ['Sebelum', i - 1], ['Sesudah', i < 0 ? -1 : i + 1], ['Akhir', all.length - 1]].forEach(([k, t]) => { const b = $('#nav' + k); b.disabled = !all[t] || t === i; on(b, () => location.href = '#form/' + all[t].id); });
   },
@@ -3914,9 +3958,11 @@ const pages = {
     await load();
   },
   async user() {
-    const tab = rbac => { $('#panelUsers').classList.toggle('hidden', rbac); $('#panelRbac').classList.toggle('hidden', !rbac); };
-    on($('#tabUsers'), () => tab(false)); on($('#tabRbac'), () => tab(true)); hide($('#btnTambahUser'), $('#btnSaveRbac'));
-    $$('#panelRbac input').forEach(c => c.disabled = true);
+    const tab = rbac => { buka($('#panelUsers'), !(rbac)); buka($('#panelRbac'), !(!rbac)); };
+    on($('#tabUsers'), () => tab(false)); on($('#tabRbac'), () => tab(true)); const boks = $$('#panelRbac tbody input'), M = (await api('info')).matrix;
+    boks.forEach((c, n) => { c.checked = M[n % 4][Math.floor(n / 4)]; c.disabled = n % 4 === 0 || n >= 16 || n < 4; });
+    on($('#btnSaveRbac'), async () => { await api('rbacSave', {matrix:[0,1,2,3].map(r => [0,1,2,3,4].map(p => boks[p * 4 + r].checked))}); say('Hak akses disimpan.'); });
+    on($('#btnTambahUser'), () => { const d = dialog('Tambah User', [['nama','Nama'],['email','Email','email'],['password','Kata sandi awal','password']], `<label>Role <select name="role">${opts(ROLES)}</select></label>`, async v => { await api('userAdd', v); d.remove(); await draw(); say('User ditambahkan.'); }); });
     const antre = card('Menunggu Persetujuan'), body = $('#panelUsers tbody');
     const b = (u, s, l) => `<button ${BTN} data-e="${esc(u.email)}" data-s="${s}">${l}</button>`;
     const draw = async () => {
